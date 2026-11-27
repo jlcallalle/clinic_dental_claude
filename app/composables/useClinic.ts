@@ -1,0 +1,140 @@
+// Datos de la clínica en memoria (se guardan en localStorage).
+// Es la capa que luego se reemplaza por llamadas a la API con MySQL.
+import { isoDate, todayIso } from '~/utils/format'
+
+export type Surface = 'V' | 'D' | 'M' | 'I' | 'L'
+export type FindingKind =
+  | 'caries' | 'restauracion' | 'fractura' | 'ausente'
+  | 'corona' | 'endodoncia' | 'implante' | 'no_erupcionada'
+
+export interface Professional { id: string; name: string; specialty: string; color: string }
+export interface Patient {
+  id: string; hc: string; firstName: string; lastName: string
+  docType: 'DNI' | 'CE' | 'Pasaporte'; docNumber: string; birthDate: string
+  phone: string; email: string; address: string; sex: 'F' | 'M' | ''
+  status: 'Activo' | 'Inactivo'; inCharge: string; allergies: string; notes: string
+  createdAt: string
+}
+export type AppointmentStatus = 'Programada' | 'Confirmada' | 'Atendida' | 'No asistió' | 'Cancelada'
+export interface Appointment {
+  id: string; patientId: string; professionalId: string; date: string
+  start: string; minutes: number; reason: string; status: AppointmentStatus; room: string
+}
+export interface ToothRecord {
+  id: string; patientId: string; tooth: number; surfaces: Surface[] // vacío = pieza completa
+  kind: FindingKind; mode: 'hallazgo' | 'tratamiento'; done: boolean
+  notes: string; date: string; price?: number
+}
+export interface ClinicalNote { id: string; patientId: string; date: string; author: string; text: string }
+
+export const FINDINGS: Record<FindingKind, { label: string; color: string }> = {
+  caries: { label: 'Caries', color: '#b91c1c' },
+  restauracion: { label: 'Restauración', color: '#2563eb' },
+  fractura: { label: 'Fractura', color: '#c2410c' },
+  ausente: { label: 'Ausente', color: '#64748b' },
+  corona: { label: 'Corona', color: '#ca8a04' },
+  endodoncia: { label: 'Endodoncia', color: '#be123c' },
+  implante: { label: 'Implante', color: '#475569' },
+  no_erupcionada: { label: 'No erupcionada', color: '#7c3aed' },
+}
+export const TREATMENT_PRICES: Record<FindingKind, number> = {
+  caries: 120, restauracion: 150, fractura: 180, ausente: 0, corona: 650,
+  endodoncia: 450, implante: 2800, no_erupcionada: 0,
+}
+
+const uid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4)
+
+function seed() {
+  const today = todayIso()
+  const plus = (days: number) => { const d = new Date(); d.setDate(d.getDate() + days); return isoDate(d) }
+  const professionals: Professional[] = [
+    { id: 'p1', name: 'Jorge Callalle', specialty: 'Odontología general', color: '#14a38b' },
+    { id: 'p2', name: 'Ana Ríos', specialty: 'Ortodoncia', color: '#6366f1' },
+    { id: 'p3', name: 'Luis Paredes', specialty: 'Endodoncia', color: '#f59e0b' },
+  ]
+  const patients: Patient[] = [
+    { id: 'pa1', hc: 'HC-2026-0001', firstName: 'Mario', lastName: 'Gomez', docType: 'DNI', docNumber: '45421126', birthDate: '1989-07-06', phone: '934835123', email: 'mario.gomez@correo.pe', address: 'Av. Arequipa 1200, Lima', sex: 'M', status: 'Activo', inCharge: 'Jorge Callalle', allergies: 'Penicilina', notes: '', createdAt: '2026-03-02' },
+    { id: 'pa2', hc: 'HC-2026-0002', firstName: 'Lucía', lastName: 'Fernández', docType: 'DNI', docNumber: '70123456', birthDate: '1995-02-14', phone: '987654321', email: 'lucia.f@correo.pe', address: 'Jr. Cusco 450, Lima', sex: 'F', status: 'Activo', inCharge: 'Ana Ríos', allergies: '', notes: 'Tratamiento de ortodoncia en curso', createdAt: '2026-05-11' },
+    { id: 'pa3', hc: 'HC-2026-0003', firstName: 'Carlos', lastName: 'Quispe', docType: 'DNI', docNumber: '41239876', birthDate: '1978-11-30', phone: '956112233', email: '', address: 'Calle Los Pinos 88, Surco', sex: 'M', status: 'Activo', inCharge: 'Luis Paredes', allergies: '', notes: '', createdAt: '2026-03-02' },
+    { id: 'pa4', hc: 'HC-2026-0004', firstName: 'Rosa', lastName: 'Huamán', docType: 'CE', docNumber: '001234567', birthDate: '2001-05-09', phone: '912345678', email: 'rosa.h@correo.pe', address: 'Av. Brasil 2300, Pueblo Libre', sex: 'F', status: 'Inactivo', inCharge: '', allergies: 'Látex', notes: '', createdAt: '2026-03-02' },
+  ]
+  const appointments: Appointment[] = [
+    { id: uid(), patientId: 'pa1', professionalId: 'p1', date: today, start: '10:00', minutes: 60, reason: 'Consulta', status: 'Confirmada', room: 'Consultorio 1' },
+    { id: uid(), patientId: 'pa2', professionalId: 'p2', date: today, start: '09:00', minutes: 30, reason: 'Control de ortodoncia', status: 'Atendida', room: 'Consultorio 2' },
+    { id: uid(), patientId: 'pa3', professionalId: 'p3', date: today, start: '15:30', minutes: 90, reason: 'Endodoncia pieza 36', status: 'Programada', room: 'Consultorio 1' },
+    { id: uid(), patientId: 'pa4', professionalId: 'p1', date: plus(1), start: '11:00', minutes: 45, reason: 'Profilaxis', status: 'Programada', room: 'Consultorio 1' },
+    { id: uid(), patientId: 'pa1', professionalId: 'p1', date: plus(3), start: '16:00', minutes: 60, reason: 'Restauración pieza 18', status: 'Programada', room: 'Consultorio 1' },
+  ]
+  const records: ToothRecord[] = [
+    { id: uid(), patientId: 'pa1', tooth: 17, surfaces: [], kind: 'implante', mode: 'hallazgo', done: true, notes: '', date: today },
+    { id: uid(), patientId: 'pa1', tooth: 18, surfaces: [], kind: 'fractura', mode: 'hallazgo', done: true, notes: 'Fractura de cúspide distal', date: today },
+    { id: uid(), patientId: 'pa1', tooth: 36, surfaces: ['I', 'D'], kind: 'caries', mode: 'hallazgo', done: true, notes: '', date: today },
+    { id: uid(), patientId: 'pa1', tooth: 36, surfaces: ['I', 'D'], kind: 'restauracion', mode: 'tratamiento', done: false, notes: 'Resina', date: today, price: 150 },
+  ]
+  const notes: ClinicalNote[] = [
+    { id: uid(), patientId: 'pa1', date: today, author: 'Jorge Callalle', text: 'Paciente acude por dolor en sector posterior inferior izquierdo. Se evidencia caries ocluso-distal en 36.' },
+  ]
+  return { professionals, patients, appointments, records, notes }
+}
+
+type Db = ReturnType<typeof seed>
+const KEY = 'dental-callalle:db:v2'
+
+export function useClinic() {
+  const db = useState<Db>('db', () => {
+    if (import.meta.client) {
+      try { const raw = localStorage.getItem(KEY); if (raw) return JSON.parse(raw) } catch {}
+    }
+    return seed()
+  })
+
+  if (import.meta.client && !(globalThis as any).__dbWatch) {
+    (globalThis as any).__dbWatch = true
+    watch(db, v => localStorage.setItem(KEY, JSON.stringify(v)), { deep: true })
+  }
+
+  const patientName = (id: string) => {
+    const p = db.value.patients.find(x => x.id === id)
+    return p ? `${p.lastName} ${p.firstName}` : '—'
+  }
+  const professional = (id: string) => db.value.professionals.find(x => x.id === id)
+
+  function addPatient(data: Omit<Patient, 'id' | 'hc' | 'createdAt'>) {
+    const year = new Date().getFullYear()
+    const n = db.value.patients.length + 1
+    const p: Patient = { ...data, id: uid(), hc: `HC-${year}-${String(n).padStart(4, '0')}`, createdAt: todayIso() }
+    db.value.patients.push(p)
+    return p
+  }
+  function updatePatient(id: string, data: Partial<Patient>) {
+    const p = db.value.patients.find(x => x.id === id)
+    if (p) Object.assign(p, data)
+  }
+  function addAppointment(a: Omit<Appointment, 'id'>) {
+    const ap = { ...a, id: uid() }; db.value.appointments.push(ap); return ap
+  }
+  function updateAppointment(id: string, data: Partial<Appointment>) {
+    const a = db.value.appointments.find(x => x.id === id)
+    if (a) Object.assign(a, data)
+  }
+  function removeAppointment(id: string) {
+    db.value.appointments = db.value.appointments.filter(x => x.id !== id)
+  }
+  function addRecord(r: Omit<ToothRecord, 'id' | 'date'>) {
+    db.value.records.push({ ...r, id: uid(), date: todayIso() })
+  }
+  function removeRecord(id: string) { db.value.records = db.value.records.filter(x => x.id !== id) }
+  function toggleRecordDone(id: string) {
+    const r = db.value.records.find(x => x.id === id); if (r) r.done = !r.done
+  }
+  function addNote(patientId: string, text: string, author: string) {
+    db.value.notes.unshift({ id: uid(), patientId, text, author, date: todayIso() })
+  }
+  function reset() { db.value = seed() }
+
+  return {
+    db, patientName, professional, addPatient, updatePatient,
+    addAppointment, updateAppointment, removeAppointment,
+    addRecord, removeRecord, toggleRecordDone, addNote, reset,
+  }
+}
