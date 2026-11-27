@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ChevronLeft, ChevronRight, RefreshCw, Trash2, Check, Printer } from 'lucide-vue-next'
+import { ChevronLeft, ChevronRight, Trash2, Check, Printer, LayoutGrid, Smile } from 'lucide-vue-next'
 import type { FindingKind, Surface } from '~/composables/useClinic'
 import { FINDINGS, TREATMENT_PRICES } from '~/composables/useClinic'
 import { allTeeth, rows, surfacesText, toothName, SURFACE_LABEL, type Dentition } from '~/utils/teeth'
@@ -8,6 +8,7 @@ import { money } from '~/utils/format'
 const props = defineProps<{ patientId: string }>()
 const { db, addRecord, removeRecord, toggleRecordDone } = useClinic()
 
+const view = ref<'anatomica' | 'clasica'>('anatomica')
 const dentition = ref<Dentition>('permanente')
 const selected = ref(11)
 const mode = ref<'hallazgo' | 'tratamiento'>('hallazgo')
@@ -47,6 +48,15 @@ function register(andNext = false) {
 const plan = computed(() => records.value.filter(r => r.mode === 'tratamiento').sort((a, b) => a.tooth - b.tooth))
 const planTotal = computed(() => plan.value.reduce((s, r) => s + (r.price ?? 0), 0))
 const print = () => window.print()
+onMounted(() => {
+  const h = (e: KeyboardEvent) => {
+    if ((e.target as HTMLElement)?.closest('input, textarea, select')) return
+    if (e.key === 'ArrowRight') move(1)
+    if (e.key === 'ArrowLeft') move(-1)
+  }
+  window.addEventListener('keydown', h)
+  onBeforeUnmount(() => window.removeEventListener('keydown', h))
+})
 defineExpose({ print })
 </script>
 
@@ -60,6 +70,10 @@ defineExpose({ print })
             <p class="text-sm text-slate-500">Hallazgos vigentes y registro por caras</p>
           </div>
           <div class="seg">
+            <button :class="view === 'clasica' && 'on'" @click="view = 'clasica'"><LayoutGrid class="mr-1 inline size-4" />Clásica</button>
+            <button :class="view === 'anatomica' && 'on'" @click="view = 'anatomica'"><Smile class="mr-1 inline size-4" />Anatómica</button>
+          </div>
+          <div class="seg">
             <button v-for="d in ['permanente', 'temporal', 'mixta'] as const" :key="d" :class="dentition === d && 'on'" @click="dentition = d">
               {{ d[0]!.toUpperCase() + d.slice(1) }}
             </button>
@@ -67,7 +81,9 @@ defineExpose({ print })
           <button class="btn-outline !px-3" title="Imprimir" @click="print"><Printer class="size-4" /></button>
         </div>
 
-        <div class="mt-6 space-y-6 overflow-x-auto pb-2">
+        <ArchView v-if="view === 'anatomica'" class="mt-5" :dentition="dentition" :records="records" :selected="selected" :picked="picked"
+          @select="selectTooth" @surface="clickSurface" />
+        <div v-else class="mt-6 space-y-6 overflow-x-auto pb-2">
           <div v-for="(row, ri) in rows(dentition)" :key="ri" class="flex justify-center gap-0.5">
             <template v-for="(t, i) in row" :key="t">
               <div v-if="i === row.length / 2" class="mx-2 w-px self-stretch bg-slate-300" />
@@ -123,13 +139,15 @@ defineExpose({ print })
         <button class="text-slate-500 hover:text-slate-800" aria-label="Pieza siguiente" @click="move(1)"><ChevronRight class="size-5" /></button>
       </div>
 
-      <div class="seg mt-5 flex w-full">
+      <ToothViews class="mt-4" :tooth="selected" :records="current" />
+
+      <div class="seg mt-4 flex w-full">
         <button class="flex-1" :class="mode === 'hallazgo' && 'on'" @click="mode = 'hallazgo'">Hallazgo</button>
         <button class="flex-1" :class="mode === 'tratamiento' && 'on'" @click="mode = 'tratamiento'">Tratamiento</button>
       </div>
 
       <div class="mt-5 flex flex-col items-center">
-        <ToothSvg :tooth="selected" :records="current" :size="130" :picked="picked" @surface="s => clickSurface(selected, s)" />
+        <ToothSvg :tooth="selected" :records="current" :size="110" :picked="picked" @surface="s => clickSurface(selected, s)" />
         <button class="mt-4 rounded-full px-4 py-1.5 text-sm font-medium"
           :class="picked.length ? 'bg-slate-100 text-slate-700' : 'bg-brand-700 text-white'" @click="picked = []">
           Pieza completa
