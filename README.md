@@ -12,15 +12,18 @@ Sistema de gestión para clínica dental: pacientes, agenda, historia clínica y
 | Estilos | Tailwind CSS (plugin de Vite) | 4.3.5 |
 | Iconos | lucide-vue-next | 1.0.0 |
 | Compilador / servidor de desarrollo | Vite | 8.4.0 |
-| Servidor de Nuxt | Nitro | 2.14.0 |
+| Servidor de Nuxt (endpoints `/api`) | Nitro | 2.14.0 |
+| Base de datos (pendiente) | Supabase (PostgreSQL) | — |
 | Entorno de ejecución | Node.js | 24.11.0 (npm 11.6.1) |
 | Lenguaje | TypeScript | — |
 
 - **Modo de render:** SPA (`ssr: false` en `nuxt.config.ts`).
 - **Datos:** por ahora son de ejemplo y se guardan en el navegador (localStorage). Toda la lógica de
   datos está en `app/composables/useClinic.ts`, que es la capa que se reemplazará por la API.
-- **Base de datos (pendiente):** MySQL 8.4 de Laragon, con una API dentro del mismo proyecto Nuxt (`server/api`).
-- **Login y roles (pendiente).**
+- **Backend (pendiente):** endpoints `/api` con Nitro, el servidor de Nuxt, en `server/api` dentro del mismo proyecto.
+- **Base de datos (pendiente):** Supabase (PostgreSQL) para pacientes, citas, hallazgos del odontograma,
+  evoluciones y demás registros. Las credenciales van en `.env` (no se sube al repositorio); ver `.env.example`.
+- **Login y roles (pendiente):** con Supabase Auth.
 - **Ubicación local:** `D:\CLAUDE\software-dental`
 - **Repositorio:** https://github.com/jlcallalle/clinic_dental_claude (rama `main`)
 
@@ -64,6 +67,7 @@ Otros comandos: `npm run build` (compilar para producción) y `npm run preview` 
 
 ## Siguiente etapa
 
-- Base de datos MySQL (Laragon) y API dentro de Nuxt (`server/api`).
-- Login de usuarios y roles.
+- API con Nitro (`server/api`) conectada a Supabase (PostgreSQL): tablas de pacientes, citas, profesionales,
+  hallazgos/tratamientos del odontograma y evoluciones.
+- Login de usuarios y roles (Supabase Auth).
 - Módulos de Finanzas, Comercial y CRM, Recursos humanos y Administración.
