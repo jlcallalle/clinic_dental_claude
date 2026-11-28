@@ -11,7 +11,7 @@ const updated = ref(new Date())
 const showNew = ref(false)
 
 const hour = new Date().getHours()
-const greeting = hour < 12 ? 'Buenos días' : hour < 19 ? 'Buenas tardes' : 'Buenas noches'
+const greeting = hour < 12 ? 'Buenos días Claudio 123' : hour < 19 ? 'Buenas tardes' : 'Buenas noches'
 
 const today = computed(() => db.value.appointments.filter(a => a.date === todayIso()))
 const clinical = computed(() => [
