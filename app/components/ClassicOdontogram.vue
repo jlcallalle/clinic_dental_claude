@@ -7,7 +7,7 @@ const props = defineProps<{ dentition: Dentition; records: ToothRecord[]; select
 const emit = defineEmits<{ select: [t: number]; surface: [t: number, s: Surface] }>()
 
 const byTooth = (t: number) => props.records.filter(r => r.tooth === t)
-const visible = (t: number) => byTooth(t).filter(r => r.mode === 'hallazgo' || r.done)
+const visible = (t: number) => byTooth(t).filter(r => (r.mode === 'hallazgo' || r.done) && !r.noDraw)
 const whole = (t: number, k: string) => visible(t).some(r => r.kind === k && !r.surfaces.length)
 const pending = (t: number) => byTooth(t).some(r => r.mode === 'tratamiento' && !r.done)
 

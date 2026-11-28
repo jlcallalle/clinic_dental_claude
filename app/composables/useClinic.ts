@@ -24,6 +24,7 @@ export interface ToothRecord {
   id: string; patientId: string; tooth: number; surfaces: Surface[] // vacío = pieza completa
   kind: FindingKind; mode: 'hallazgo' | 'tratamiento'; done: boolean
   notes: string; date: string; price?: number
+  procedure?: string; professionalId?: string; noDraw?: boolean // solo tratamientos
 }
 export interface ClinicalNote { id: string; patientId: string; date: string; author: string; text: string }
 
@@ -37,6 +38,18 @@ export const FINDINGS: Record<FindingKind, { label: string; color: string }> = {
   implante: { label: 'Implante', color: '#475569' },
   no_erupcionada: { label: 'No erupcionada', color: '#7c3aed' },
 }
+// Procedimientos rápidos del panel de tratamiento: cómo se dibujan una vez realizados y precio sugerido.
+export const PROCEDURES: { label: string; kind: FindingKind; price: number; noDraw?: boolean }[] = [
+  { label: 'Restauración con resina', kind: 'restauracion', price: 150 },
+  { label: 'Endodoncia', kind: 'endodoncia', price: 450 },
+  { label: 'Corona', kind: 'corona', price: 650 },
+  { label: 'Exodoncia', kind: 'ausente', price: 120 },
+  { label: 'Sellante', kind: 'restauracion', price: 60 },
+  { label: 'Profilaxis', kind: 'restauracion', price: 80, noDraw: true },
+  { label: 'Implante', kind: 'implante', price: 2800 },
+]
+export const recordLabel = (r: { procedure?: string; kind: FindingKind }) => r.procedure || FINDINGS[r.kind].label
+
 export const TREATMENT_PRICES: Record<FindingKind, number> = {
   caries: 120, restauracion: 150, fractura: 180, ausente: 0, corona: 650,
   endodoncia: 450, implante: 2800, no_erupcionada: 0,
@@ -69,7 +82,7 @@ function seed() {
     { id: uid(), patientId: 'pa1', tooth: 17, surfaces: [], kind: 'implante', mode: 'hallazgo', done: true, notes: '', date: today },
     { id: uid(), patientId: 'pa1', tooth: 18, surfaces: [], kind: 'fractura', mode: 'hallazgo', done: true, notes: 'Fractura de cúspide distal', date: today },
     { id: uid(), patientId: 'pa1', tooth: 36, surfaces: ['I', 'D'], kind: 'caries', mode: 'hallazgo', done: true, notes: '', date: today },
-    { id: uid(), patientId: 'pa1', tooth: 36, surfaces: ['I', 'D'], kind: 'restauracion', mode: 'tratamiento', done: false, notes: 'Resina', date: today, price: 150 },
+    { id: uid(), patientId: 'pa1', tooth: 36, surfaces: ['I', 'D'], kind: 'restauracion', mode: 'tratamiento', done: false, notes: 'Resina', date: today, price: 150, procedure: 'Restauración con resina', professionalId: 'p1' },
   ]
   const notes: ClinicalNote[] = [
     { id: uid(), patientId: 'pa1', date: today, author: 'Jorge Callalle', text: 'Paciente acude por dolor en sector posterior inferior izquierdo. Se evidencia caries ocluso-distal en 36.' },

@@ -13,7 +13,7 @@ const size = computed(() => {
   const k = 70 / Math.max(w, h)
   return { w: w * k, h: h * k }
 })
-const vis = computed(() => props.records.filter(r => r.mode === 'hallazgo' || r.done))
+const vis = computed(() => props.records.filter(r => (r.mode === 'hallazgo' || r.done) && !r.noDraw))
 const has = (k: string) => vis.value.some(r => r.kind === k && !r.surfaces.length)
 const hasAny = (k: string) => vis.value.some(r => r.kind === k)
 

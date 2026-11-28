@@ -26,7 +26,7 @@ const shapes: Record<string, string> = {
   left: '0,0 12,12 12,28 0,40', right: '40,0 40,40 28,28 28,12',
 }
 const label = (s: Surface) => (s === 'I' ? (isAnterior(props.tooth) ? 'I' : 'O') : s === 'L' ? 'L/P' : s)
-const visible = computed(() => props.records.filter(r => r.mode === 'hallazgo' || r.done))
+const visible = computed(() => props.records.filter(r => (r.mode === 'hallazgo' || r.done) && !r.noDraw))
 const whole = (k: FindingKind) => visible.value.some(r => r.kind === k && !r.surfaces.length)
 
 function fill(s: Surface) {

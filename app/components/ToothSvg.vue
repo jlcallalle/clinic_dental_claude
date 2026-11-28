@@ -18,7 +18,7 @@ const shapes = {
 }
 
 // Lo que se ve: hallazgos y tratamientos ya realizados.
-const visible = computed(() => props.records.filter(r => r.mode === 'hallazgo' || r.done))
+const visible = computed(() => props.records.filter(r => (r.mode === 'hallazgo' || r.done) && !r.noDraw))
 const pending = computed(() => props.records.some(r => r.mode === 'tratamiento' && !r.done))
 const whole = (k: string) => visible.value.find(r => r.kind === k && !r.surfaces.length)
 function fill(pos: string) {
