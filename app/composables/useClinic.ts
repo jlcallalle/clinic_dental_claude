@@ -13,6 +13,8 @@ export interface Patient {
   docType: 'DNI' | 'CE' | 'Pasaporte'; docNumber: string; birthDate: string
   phone: string; email: string; address: string; sex: 'F' | 'M' | ''
   status: 'Activo' | 'Inactivo'; inCharge: string; allergies: string; notes: string
+  allergyStatus?: 'Por verificar' | 'Sin alergias conocidas' | 'Con alergias'
+  payer?: 'paciente' | 'otro' | 'despues'; payerName?: string; payerDocType?: string; payerDoc?: string
   createdAt: string
 }
 export type AppointmentStatus = 'Programada' | 'Confirmada' | 'Atendida' | 'No asistió' | 'Cancelada'

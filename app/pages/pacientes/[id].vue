@@ -74,7 +74,8 @@ const tabs = [
             ['Nombres', patient.firstName], ['Apellidos', patient.lastName], ['Documento', `${patient.docType} ${patient.docNumber}`],
             ['Nacimiento', patient.birthDate], ['Sexo', patient.sex === 'F' ? 'Femenino' : patient.sex === 'M' ? 'Masculino' : ''],
             ['Teléfono', patient.phone], ['Correo', patient.email], ['Dirección', patient.address],
-            ['Profesional a cargo', patient.inCharge], ['Estado', patient.status], ['Alergias', patient.allergies], ['Observaciones', patient.notes],
+            ['Profesional a cargo', patient.inCharge], ['Estado', patient.status], ['Estado de alergias', patient.allergyStatus ?? (patient.allergies ? 'Con alergias' : 'Por verificar')], ['Alergias', patient.allergies],
+            ['Paga la atención', patient.payer === 'otro' ? `${patient.payerName} (${patient.payerDocType} ${patient.payerDoc})` : patient.payer === 'despues' ? 'Por definir' : 'El propio paciente'], ['Observaciones', patient.notes],
           ]" :key="k">
             <dt class="text-xs text-slate-500">{{ k }}</dt><dd class="mt-0.5 font-medium">{{ v || '—' }}</dd>
           </div>

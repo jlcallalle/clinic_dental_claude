@@ -2,7 +2,6 @@
 import { Plus, RefreshCw, Search, MoreVertical, ChevronsLeft, ChevronLeft, ChevronRight, ChevronsRight } from 'lucide-vue-next'
 
 const { db } = useClinic()
-const showNew = ref(false)
 const f = reactive({ name: '', hc: '', doc: '', phone: '', status: '' })
 const perPage = ref(25)
 const page = ref(0)
@@ -34,7 +33,7 @@ function toggleStatus(id: string) {
   <div @click="menu = null">
     <PageHeader title="Pacientes" subtitle="Personas atendidas por la clínica. El expediente clínico es independiente de la ficha de facturación.">
       <template #actions>
-        <button class="btn-primary" @click="showNew = true"><Plus class="size-4" />Nuevo paciente</button>
+        <NuxtLink to="/pacientes/nuevo" class="btn-primary"><Plus class="size-4" />Nuevo paciente</NuxtLink>
       </template>
     </PageHeader>
 
@@ -98,9 +97,5 @@ function toggleStatus(id: string) {
         <button :disabled="page >= pages - 1" class="disabled:opacity-30" aria-label="Última" @click="page = pages - 1"><ChevronsRight class="size-5" /></button>
       </div>
     </div>
-
-    <AppModal v-if="showNew" title="Nuevo paciente" wide @close="showNew = false">
-      <PatientForm @cancel="showNew = false" @saved="id => navigateTo(`/pacientes/${id}`)" />
-    </AppModal>
   </div>
 </template>

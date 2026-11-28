@@ -8,7 +8,6 @@ import { capitalize, longDate, money, todayIso } from '~/utils/format'
 const { db, patientName, professional } = useClinic()
 const tab = ref<'clinica' | 'finanzas' | 'comercial'>('clinica')
 const updated = ref(new Date())
-const showNew = ref(false)
 
 const hour = new Date().getHours()
 const greeting = hour < 12 ? 'Buenos días Claudio 123' : hour < 19 ? 'Buenas tardes' : 'Buenas noches'
@@ -45,7 +44,7 @@ const cards = computed(() => tab.value === 'clinica' ? clinical.value : tab.valu
     <PageHeader :title="greeting" :subtitle="capitalize(longDate(new Date()))">
       <template #actions>
         <NuxtLink to="/pacientes" class="btn-outline"><Users class="size-4" />Pacientes</NuxtLink>
-        <button class="btn-outline" @click="showNew = true"><UserPlus class="size-4" />Nuevo paciente</button>
+        <NuxtLink to="/pacientes/nuevo" class="btn-outline"><UserPlus class="size-4" />Nuevo paciente</NuxtLink>
         <NuxtLink to="/agenda" class="btn-outline"><CalendarDays class="size-4" />Agenda clínica</NuxtLink>
         <NuxtLink to="/agenda?nueva=1" class="btn-primary"><ArrowLeftRight class="size-4" />Agendar cita</NuxtLink>
       </template>
@@ -97,9 +96,5 @@ const cards = computed(() => tab.value === 'clinica' ? clinical.value : tab.valu
         </ul>
       </div>
     </div>
-
-    <AppModal v-if="showNew" title="Nuevo paciente" wide @close="showNew = false">
-      <PatientForm @cancel="showNew = false" @saved="id => navigateTo(`/pacientes/${id}`)" />
-    </AppModal>
   </div>
 </template>
