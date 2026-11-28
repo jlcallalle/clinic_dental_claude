@@ -1,28 +1,67 @@
 @import "tailwindcss";
 
+/* Tema "minimal": paleta, tipografía y componentes tomados de theme-mininal. */
 @theme {
-  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Poppins", ui-sans-serif, system-ui, sans-serif;
+
+  /* Tamaños de texto compactos como el theme (base 13px). */
+  --text-xs: 0.71875rem;   /* 11.5px */
+  --text-xs--line-height: 1.4;
+  --text-sm: 0.8125rem;    /* 13px */
+  --text-sm--line-height: 1.5;
+  --text-base: 0.875rem;   /* 14px */
+
+  /* Acento turquesa */
   --color-brand-50: #eefbf8;
-  --color-brand-100: #d5f5ee;
-  --color-brand-500: #14a38b;
-  --color-brand-600: #0f8a75;
-  --color-brand-700: #0d6f5f;
-  --color-ink-900: #0f1b2d;
-  --color-ink-800: #17263c;
-  --color-ink-700: #22344f;
+  --color-brand-100: #d9faf3;
+  --color-brand-500: #68d4c1;
+  --color-brand-600: #45c2ad;
+  --color-brand-700: #2a9d8b;
+
+  /* Títulos y botón oscuro */
+  --color-ink-900: #08122a;
+  --color-ink-800: #121222;
+  --color-ink-700: #24426a;
+
+  /* Menú lateral */
+  --color-side-900: #2a3042;
+  --color-side-800: #323a51;
+  --color-side-text: #a6b0cf;
+  --color-side-muted: #79829c;
+  --color-side-title: #6a7187;
+
+  /* Grises del theme (reemplazan slate) */
+  --color-slate-50: #f8f8fb;
+  --color-slate-100: #f3f6f9;
+  --color-slate-200: #eef2f7;
+  --color-slate-300: #e5e1dc;
+  --color-slate-400: #a9acb8;
+  --color-slate-500: #74788d;
+  --color-slate-600: #5b607d;
+  --color-slate-700: #495057;
+  --color-slate-800: #343a40;
+
+  --color-line: #f0eeec;
 }
 
 @custom-variant dark (&:where(.dark, .dark *));
 
 html, body, #__nuxt { height: 100%; }
-body { @apply bg-slate-100 text-slate-800 antialiased dark:bg-slate-950 dark:text-slate-200; }
+body { @apply bg-slate-50 text-sm text-slate-600 antialiased dark:bg-slate-950 dark:text-slate-200; }
+h1, h2, h3 { @apply text-ink-900 dark:text-white; }
 
-@utility card { @apply rounded-2xl bg-white shadow-sm ring-1 ring-slate-200/70 dark:bg-slate-900 dark:ring-slate-800; }
-@utility btn { @apply inline-flex items-center gap-2 rounded-full px-4 py-2 text-sm font-medium transition disabled:opacity-50; }
-@utility btn-primary { @apply btn bg-ink-900 text-white hover:bg-ink-700 dark:bg-brand-600 dark:hover:bg-brand-500; }
-@utility btn-outline { @apply btn border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800; }
-@utility input { @apply w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100 dark:border-slate-700 dark:bg-slate-900; }
-@utility label { @apply mb-1 block text-xs font-medium text-slate-500; }
-@utility seg { @apply inline-flex rounded-lg bg-slate-100 p-1 text-sm dark:bg-slate-800; }
-.seg > button { @apply rounded-md px-3 py-1.5 text-slate-600 dark:text-slate-300; }
-.seg > button.on { @apply bg-brand-600 text-white shadow-sm; }
+@utility card { @apply rounded-xl border border-line bg-white shadow-[0_1px_2px_rgba(20,20,20,0.03)] dark:border-slate-800 dark:bg-slate-900; }
+@utility btn { @apply inline-flex h-9 items-center gap-2 rounded-lg px-4 text-sm font-bold transition disabled:opacity-50; }
+@utility btn-primary { @apply btn bg-ink-800 text-white hover:bg-ink-700 dark:bg-brand-600 dark:hover:bg-brand-500; }
+@utility btn-accent { @apply btn bg-brand-500 text-white hover:bg-brand-600; }
+@utility btn-outline { @apply btn border border-[#e9e2dd] bg-white text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800; }
+@utility input { @apply h-9 w-full rounded-lg border border-[#ece7e2] bg-white px-3 text-sm text-slate-700 outline-none placeholder:text-slate-400 focus:border-brand-500 focus:ring-2 focus:ring-brand-100 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200; }
+@utility label { @apply mb-1.5 block text-sm font-medium text-slate-700 dark:text-slate-300; }
+@utility seg { @apply inline-flex gap-1 rounded-lg border border-line bg-white p-1 text-sm dark:border-slate-700 dark:bg-slate-800; }
+textarea.input { @apply h-auto py-2; }
+.seg > button { @apply rounded-md px-3 py-1 font-medium text-slate-600 dark:text-slate-300; }
+.seg > button.on { @apply bg-brand-500 font-bold text-white shadow-sm; }
+
+/* Tablas como el theme */
+.table-theme thead th { @apply bg-slate-200 px-4 py-3.5 text-left text-sm font-bold normal-case tracking-normal text-[#253047] dark:bg-slate-800 dark:text-slate-200; }
+.table-theme tbody td { @apply border-b border-[#edf1f5] px-4 py-4 dark:border-slate-800; }

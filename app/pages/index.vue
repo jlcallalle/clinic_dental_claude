@@ -41,16 +41,16 @@ const cards = computed(() => tab.value === 'clinica' ? clinical.value : tab.valu
 
 <template>
   <div>
-    <PageHeader :title="greeting" :subtitle="capitalize(longDate(new Date()))">
+    <PageHeader section="Inicio" :title="greeting" :subtitle="capitalize(longDate(new Date()))">
       <template #actions>
         <NuxtLink to="/pacientes" class="btn-outline"><Users class="size-4" />Pacientes</NuxtLink>
         <NuxtLink to="/pacientes/nuevo" class="btn-outline"><UserPlus class="size-4" />Nuevo paciente</NuxtLink>
         <NuxtLink to="/agenda" class="btn-outline"><CalendarDays class="size-4" />Agenda clínica</NuxtLink>
-        <NuxtLink to="/agenda?nueva=1" class="btn-primary"><ArrowLeftRight class="size-4" />Agendar cita</NuxtLink>
+        <NuxtLink to="/agenda?nueva=1" class="btn-accent"><ArrowLeftRight class="size-4" />Agendar cita</NuxtLink>
       </template>
     </PageHeader>
 
-    <div class="px-8 py-6">
+    <div class="px-6 py-5">
       <div class="flex gap-6 border-b border-slate-200 dark:border-slate-800">
         <button
           v-for="t in [{ k: 'clinica', l: 'Clínica', i: Stethoscope }, { k: 'finanzas', l: 'Finanzas', i: Landmark }, { k: 'comercial', l: 'Comercial', i: Store }]"
@@ -72,8 +72,8 @@ const cards = computed(() => tab.value === 'clinica' ? clinical.value : tab.valu
       </div>
 
       <div class="mt-5 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <div v-for="c in cards" :key="c.label" class="card p-5">
-          <span class="grid size-10 place-items-center rounded-xl bg-brand-50 text-brand-600 dark:bg-brand-700/20">
+        <div v-for="(c, ci) in cards" :key="c.label" class="card p-5">
+          <span class="grid size-10 place-items-center rounded-lg" :class="['bg-[#eefbf8] text-[#2a9d8b]', 'bg-[#fff1e8] text-[#ff9351]', 'bg-[#fdeef0] text-[#ff704d]', 'bg-[#f3eefe] text-[#a178f2]'][ci % 4]">
             <component :is="c.icon" class="size-5" />
           </span>
           <p class="mt-4 text-xs font-medium uppercase tracking-wide text-slate-500">{{ c.label }}</p>

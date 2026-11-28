@@ -10,7 +10,7 @@ const title = computed(() => {
 <template>
   <div>
     <PageHeader :title="title" />
-    <div class="grid place-items-center px-8 py-24 text-center">
+    <div class="grid place-items-center px-6 py-24 text-center">
       <Hammer class="size-10 text-slate-400" />
       <p class="mt-4 font-medium">Módulo en construcción</p>
       <p class="mt-1 text-sm text-slate-500">Esta sección llegará en una próxima etapa.</p>

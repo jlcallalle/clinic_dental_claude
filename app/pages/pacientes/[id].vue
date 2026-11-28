@@ -37,31 +37,32 @@ const tabs = [
     Paciente no encontrado. <NuxtLink to="/pacientes" class="text-brand-600 underline">Volver a pacientes</NuxtLink>
   </div>
   <div v-else>
-    <div class="border-b border-slate-200 bg-white px-8 pt-5 dark:border-slate-800 dark:bg-slate-900">
+    <PageHeader title="Ficha del paciente" />
+    <div class="card mx-6 mt-5 px-5 pt-5">
       <div class="flex flex-wrap items-center gap-4">
         <NuxtLink to="/pacientes" class="text-slate-500 hover:text-slate-800" aria-label="Volver"><ArrowLeft class="size-5" /></NuxtLink>
         <div class="mr-auto">
           <p class="text-xs text-slate-500">{{ tabs.find(t => t.k === tab)?.l }}</p>
-          <h1 class="text-2xl font-semibold text-ink-900 dark:text-white">{{ patient.lastName }} {{ patient.firstName }}</h1>
+          <h2 class="text-[22px] font-bold">{{ patient.lastName }} {{ patient.firstName }}</h2>
           <p class="text-sm text-slate-500">HC {{ patient.hc }} · {{ patient.docType.toLowerCase() }} {{ patient.docNumber }}<span v-if="age !== null"> · {{ age }} años</span>
             <span v-if="patient.allergies" class="ml-2 rounded bg-red-50 px-1.5 py-0.5 text-xs font-medium text-red-700">Alergia: {{ patient.allergies }}</span>
           </p>
         </div>
-        <button class="btn-primary" @click="tab = 'historia'"><Play class="size-4" />Iniciar consulta</button>
+        <button class="btn-accent" @click="tab = 'historia'"><Play class="size-4" />Iniciar consulta</button>
         <button class="btn-outline" @click="tab = 'odontologia'"><FileText class="size-4" />Plan ({{ pendingCount }})</button>
         <NuxtLink :to="`/agenda?nueva=1&paciente=${patient.id}`" class="btn-outline"><CalendarPlus class="size-4" />Agendar</NuxtLink>
         <button v-if="tab === 'odontologia'" class="btn-outline" @click="printPage"><Printer class="size-4" />Imprimir</button>
       </div>
       <div class="mt-5 flex gap-2">
         <button v-for="t in tabs" :key="t.k" class="-mb-px flex items-center gap-2 border-b-2 px-4 pb-3 text-sm"
-          :class="tab === t.k ? 'border-ink-900 font-semibold text-ink-900 dark:border-brand-500 dark:text-white' : 'border-transparent text-slate-500'"
+          :class="tab === t.k ? 'border-brand-500 font-semibold text-ink-900 dark:text-white' : 'border-transparent text-slate-500 hover:text-ink-900'"
           @click="tab = t.k">
           <component :is="t.i" class="size-4" />{{ t.l }}
         </button>
       </div>
     </div>
 
-    <div class="px-8 py-6">
+    <div class="px-6 py-5">
       <!-- Ficha -->
       <div v-if="tab === 'ficha'" class="card max-w-4xl p-6">
         <div class="mb-4 flex items-center justify-between">

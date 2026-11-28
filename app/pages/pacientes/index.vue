@@ -31,70 +31,73 @@ function toggleStatus(id: string) {
 
 <template>
   <div @click="menu = null">
-    <PageHeader title="Pacientes" subtitle="Personas atendidas por la clínica. El expediente clínico es independiente de la ficha de facturación.">
-      <template #actions>
-        <NuxtLink to="/pacientes/nuevo" class="btn-primary"><Plus class="size-4" />Nuevo paciente</NuxtLink>
-      </template>
-    </PageHeader>
+    <PageHeader title="Pacientes" />
 
-    <div class="px-8 py-6">
-      <div class="mb-3 flex justify-end">
-        <button class="text-slate-500 hover:text-slate-800" title="Limpiar filtros" @click="Object.assign(f, { name: '', hc: '', doc: '', phone: '', status: '' })">
-          <RefreshCw class="size-4" />
-        </button>
-      </div>
-      <div class="card overflow-visible">
-        <table class="w-full text-sm">
-          <thead class="bg-slate-100 text-left text-xs font-semibold uppercase tracking-wide text-slate-600 dark:bg-slate-800 dark:text-slate-300">
-            <tr>
-              <th class="px-4 py-3">Paciente</th><th class="px-4 py-3">N° HC</th><th class="px-4 py-3">Documento</th>
-              <th class="px-4 py-3">Nacimiento</th><th class="px-4 py-3">Teléfono</th><th class="px-4 py-3">Estado</th>
-              <th class="px-4 py-3">A cargo</th><th class="px-4 py-3 text-right">Acciones</th>
-            </tr>
-            <tr class="bg-white normal-case dark:bg-slate-900">
-              <th v-for="(k, i) in ['name', 'hc', 'doc']" :key="k" class="px-2 py-2 font-normal">
-                <div class="relative"><input v-model="(f as any)[k]" class="input pr-8" :placeholder="['Buscar por paciente', 'Buscar por N° HC', 'Buscar por documento'][i]" /><Search class="absolute right-2.5 top-2.5 size-4 text-slate-400" /></div>
-              </th>
-              <th />
-              <th class="px-2 py-2 font-normal"><div class="relative"><input v-model="f.phone" class="input pr-8" placeholder="Buscar por teléfono" /><Search class="absolute right-2.5 top-2.5 size-4 text-slate-400" /></div></th>
-              <th class="px-2 py-2 font-normal">
-                <select v-model="f.status" class="input"><option value="">Todos</option><option>Activo</option><option>Inactivo</option></select>
-              </th>
-              <th /><th />
-            </tr>
-          </thead>
-          <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
-            <tr v-for="p in visible" :key="p.id" class="hover:bg-slate-50 dark:hover:bg-slate-800/50">
-              <td class="px-4 py-3"><NuxtLink :to="`/pacientes/${p.id}`" class="font-medium text-indigo-600 hover:underline dark:text-indigo-400">{{ p.firstName }}, {{ p.lastName }}</NuxtLink></td>
-              <td class="px-4 py-3">{{ p.hc }}</td>
-              <td class="px-4 py-3">{{ p.docType.toLowerCase() }} {{ p.docNumber }}</td>
-              <td class="px-4 py-3">{{ p.birthDate || '—' }}</td>
-              <td class="px-4 py-3">{{ p.phone || '—' }}</td>
-              <td class="px-4 py-3"><StatusBadge :status="p.status" /></td>
-              <td class="px-4 py-3">{{ p.inCharge || 'Sin profesional asignado' }}</td>
-              <td class="relative px-4 py-3 text-right">
-                <button class="rounded p-1 text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800" aria-label="Acciones" @click.stop="menu = menu === p.id ? null : p.id"><MoreVertical class="size-4" /></button>
-                <div v-if="menu === p.id" class="card absolute right-4 z-20 mt-1 w-48 py-1 text-left" @click.stop>
-                  <NuxtLink :to="`/pacientes/${p.id}`" class="block px-3 py-2 hover:bg-slate-50 dark:hover:bg-slate-800">Ver ficha</NuxtLink>
-                  <NuxtLink :to="`/pacientes/${p.id}?tab=odontologia`" class="block px-3 py-2 hover:bg-slate-50 dark:hover:bg-slate-800">Odontograma</NuxtLink>
-                  <NuxtLink :to="`/agenda?nueva=1&paciente=${p.id}`" class="block px-3 py-2 hover:bg-slate-50 dark:hover:bg-slate-800">Agendar cita</NuxtLink>
-                  <button class="block w-full px-3 py-2 text-left hover:bg-slate-50 dark:hover:bg-slate-800" @click="toggleStatus(p.id)">{{ p.status === 'Activo' ? 'Desactivar' : 'Activar' }}</button>
-                </div>
-              </td>
-            </tr>
-            <tr v-if="!visible.length"><td colspan="8" class="px-4 py-10 text-center text-slate-500">No se encontraron pacientes.</td></tr>
-          </tbody>
-        </table>
-      </div>
+    <div class="px-6 py-5">
+      <div class="card p-5">
+        <div class="flex flex-wrap items-start gap-3">
+          <div class="mr-auto">
+            <h2 class="flex items-center gap-2 text-base font-bold">
+              Pacientes
+              <span class="rounded-md border border-line px-1.5 text-[11px] font-semibold text-slate-600">{{ db.patients.filter(p => p.status === 'Activo').length }}</span>
+              <span class="rounded-md border border-line px-1.5 text-[11px] font-semibold text-slate-600">{{ rows.length }}/{{ db.patients.length }}</span>
+            </h2>
+            <p class="mt-0.5 text-sm text-slate-600">Personas atendidas por la clínica. El expediente clínico es independiente de la ficha de facturación.</p>
+          </div>
+          <button class="btn-outline" title="Limpiar filtros" @click="Object.assign(f, { name: '', hc: '', doc: '', phone: '', status: '' })"><RefreshCw class="size-4" />Limpiar filtros</button>
+          <NuxtLink to="/pacientes/nuevo" class="btn-primary"><Plus class="size-4" />Nuevo paciente</NuxtLink>
+        </div>
 
-      <div class="mt-4 flex items-center gap-4 text-sm text-slate-600">
-        <span>Filas por página</span>
-        <select v-model.number="perPage" class="input w-20" @change="page = 0"><option>10</option><option>25</option><option>50</option></select>
-        <span>{{ range }}</span>
-        <button :disabled="page === 0" class="disabled:opacity-30" aria-label="Primera" @click="page = 0"><ChevronsLeft class="size-5" /></button>
-        <button :disabled="page === 0" class="disabled:opacity-30" aria-label="Anterior" @click="page--"><ChevronLeft class="size-5" /></button>
-        <button :disabled="page >= pages - 1" class="disabled:opacity-30" aria-label="Siguiente" @click="page++"><ChevronRight class="size-5" /></button>
-        <button :disabled="page >= pages - 1" class="disabled:opacity-30" aria-label="Última" @click="page = pages - 1"><ChevronsRight class="size-5" /></button>
+        <div class="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+          <div v-for="(k, i) in ['name', 'hc', 'doc', 'phone']" :key="k" class="relative">
+            <Search class="absolute left-3 top-2.5 size-4 text-slate-400" />
+            <input v-model="(f as any)[k]" class="input pl-9" :placeholder="['Buscar por paciente…', 'Buscar por N° HC…', 'Buscar por documento…', 'Buscar por teléfono…'][i]" />
+          </div>
+          <select v-model="f.status" class="input"><option value="">Todos los estados</option><option>Activo</option><option>Inactivo</option></select>
+        </div>
+
+        <div class="mt-5 overflow-x-auto rounded-lg">
+          <table class="table-theme w-full text-sm">
+            <thead>
+              <tr>
+                <th>Paciente</th><th>N° HC</th><th>Documento</th><th>Nacimiento</th><th>Teléfono</th><th>Estado</th><th>A cargo</th><th class="!text-right">Acciones</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="p in visible" :key="p.id" class="hover:bg-slate-50 dark:hover:bg-slate-800/50">
+                <td><NuxtLink :to="`/pacientes/${p.id}`" class="font-medium text-ink-900 hover:text-brand-700 hover:underline dark:text-white">{{ p.firstName }} {{ p.lastName }}</NuxtLink></td>
+                <td>{{ p.hc }}</td>
+                <td>{{ p.docType }} {{ p.docNumber }}</td>
+                <td>{{ p.birthDate || '—' }}</td>
+                <td>{{ p.phone || '—' }}</td>
+                <td><StatusBadge :status="p.status" /></td>
+                <td>{{ p.inCharge || 'Sin profesional asignado' }}</td>
+                <td class="relative text-right">
+                  <button class="rounded p-1 text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800" aria-label="Acciones" @click.stop="menu = menu === p.id ? null : p.id"><MoreVertical class="size-4" /></button>
+                  <div v-if="menu === p.id" class="card absolute right-4 z-20 mt-1 w-48 py-1 text-left shadow-lg" @click.stop>
+                    <NuxtLink :to="`/pacientes/${p.id}`" class="block px-3 py-2 hover:bg-slate-50 dark:hover:bg-slate-800">Ver ficha</NuxtLink>
+                    <NuxtLink :to="`/pacientes/${p.id}?tab=odontologia`" class="block px-3 py-2 hover:bg-slate-50 dark:hover:bg-slate-800">Odontograma</NuxtLink>
+                    <NuxtLink :to="`/agenda?nueva=1&paciente=${p.id}`" class="block px-3 py-2 hover:bg-slate-50 dark:hover:bg-slate-800">Agendar cita</NuxtLink>
+                    <button class="block w-full px-3 py-2 text-left hover:bg-slate-50 dark:hover:bg-slate-800" @click="toggleStatus(p.id)">{{ p.status === 'Activo' ? 'Desactivar' : 'Activar' }}</button>
+                  </div>
+                </td>
+              </tr>
+              <tr v-if="!visible.length"><td colspan="8" class="py-10 text-center text-slate-500">No se encontraron pacientes.</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="mt-4 flex flex-wrap items-center gap-3 text-sm text-slate-600">
+          <span>Mostrar</span>
+          <select v-model.number="perPage" class="input w-20" @change="page = 0"><option>10</option><option>25</option><option>50</option></select>
+          <span>registros</span>
+          <span class="mx-auto">Mostrando {{ range }}</span>
+          <button :disabled="page === 0" class="btn-outline h-7 px-2 text-xs font-normal" aria-label="Primera" @click="page = 0"><ChevronsLeft class="size-4" /></button>
+          <button :disabled="page === 0" class="btn-outline h-7 px-2 text-xs font-normal" @click="page--"><ChevronLeft class="size-4" />Anterior</button>
+          <span>Página {{ page + 1 }} de {{ pages }}</span>
+          <button :disabled="page >= pages - 1" class="btn-outline h-7 px-2 text-xs font-normal" @click="page++">Siguiente<ChevronRight class="size-4" /></button>
+          <button :disabled="page >= pages - 1" class="btn-outline h-7 px-2 text-xs font-normal" aria-label="Última" @click="page = pages - 1"><ChevronsRight class="size-4" /></button>
+        </div>
       </div>
     </div>
   </div>

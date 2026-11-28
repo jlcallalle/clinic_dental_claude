@@ -1,15 +1,19 @@
 <script setup lang="ts">
-defineProps<{ title: string; subtitle?: string }>()
+// Encabezado de página al estilo del theme: etiqueta en mayúsculas + título grande + acciones.
+defineProps<{ title: string; subtitle?: string; section?: string }>()
 </script>
 
 <template>
-  <div class="flex flex-wrap items-center gap-4 border-b border-slate-200 bg-white px-8 py-5 dark:border-slate-800 dark:bg-slate-900">
-    <div class="mr-auto">
-      <slot name="pre" />
-      <h1 class="text-2xl font-semibold text-ink-900 dark:text-white">{{ title }}</h1>
-      <p v-if="subtitle" class="mt-0.5 text-sm text-slate-500">{{ subtitle }}</p>
-      <slot name="sub" />
+  <div class="px-6 pt-6">
+    <p class="text-base font-semibold uppercase text-slate-700 dark:text-slate-300">{{ section ?? title }}</p>
+    <div class="mt-4 flex flex-wrap items-end gap-4">
+      <div class="mr-auto">
+        <slot name="pre" />
+        <h1 v-if="section" class="text-[26px] font-bold leading-tight">{{ title }}</h1>
+        <p v-if="subtitle" class="mt-1 text-sm text-slate-600">{{ subtitle }}</p>
+        <slot name="sub" />
+      </div>
+      <slot name="actions" />
     </div>
-    <slot name="actions" />
   </div>
 </template>

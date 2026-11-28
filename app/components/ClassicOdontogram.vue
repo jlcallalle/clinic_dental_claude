@@ -52,10 +52,10 @@ function onSurface(t: number, s: Surface) {
       <template v-for="(g, gi) in groups" :key="gi">
         <div v-if="!g.upper && (gi === 0 || groups[gi - 1]!.upper)" class="my-3 border-t border-dashed border-slate-300" />
         <p v-if="g.label" class="mb-1 mt-2 text-center text-[11px] text-slate-400">{{ g.label }}</p>
-        <div class="flex justify-center gap-1.5" :class="g.upper ? 'items-end' : 'items-start'">
+        <div class="flex justify-center gap-1" :class="g.upper ? 'items-end' : 'items-start'">
           <button
             v-for="t in g.teeth" :key="t"
-            class="flex w-11 shrink-0 items-center gap-1 rounded-lg border-2 px-0.5 py-1 transition"
+            class="flex w-10 shrink-0 items-center gap-1 rounded-lg border-2 py-1 transition"
             :class="[g.upper ? 'flex-col' : 'flex-col-reverse', selected === t ? 'border-brand-600 bg-brand-50/40' : 'border-transparent hover:bg-slate-50 dark:hover:bg-slate-800']"
             @click="emit('select', t)"
           >

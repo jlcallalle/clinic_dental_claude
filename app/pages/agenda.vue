@@ -90,17 +90,17 @@ const colorOf = (a: Appointment) => professional(a.professionalId)?.color ?? '#1
 
 <template>
   <div>
-    <PageHeader title="Agenda">
+    <PageHeader section="Agenda" title="Agenda clínica">
       <template #sub>
         <p class="text-sm text-slate-600">{{ capitalize(longDate(date)) }}</p>
         <p class="text-xs text-slate-500">{{ dayAppts.length }} cita(s) · {{ busyHours }} h ocupadas</p>
       </template>
       <template #actions>
-        <button class="btn-primary" @click="openNew()"><Plus class="size-4" />Agendar</button>
+        <button class="btn-accent" @click="openNew()"><Plus class="size-4" />Agendar</button>
       </template>
     </PageHeader>
 
-    <div class="flex flex-wrap items-center gap-3 border-b border-slate-200 bg-white px-8 pb-4 dark:border-slate-800 dark:bg-slate-900">
+    <div class="card mx-6 mt-5 flex flex-wrap items-center gap-3 p-4">
       <button class="text-slate-500 hover:text-slate-800" aria-label="Anterior" @click="shift(view === 'dia' ? -1 : -7)"><ChevronLeft class="size-5" /></button>
       <button class="btn-outline !py-1.5" @click="date = todayIso()">Hoy</button>
       <button class="text-slate-500 hover:text-slate-800" aria-label="Siguiente" @click="shift(view === 'dia' ? 1 : 7)"><ChevronRight class="size-5" /></button>
@@ -115,7 +115,7 @@ const colorOf = (a: Appointment) => professional(a.professionalId)?.color ?? '#1
       </select>
     </div>
 
-    <div class="p-6">
+    <div class="px-6 py-5">
       <div class="card overflow-x-auto">
         <div class="flex min-w-[720px]">
           <div class="w-16 shrink-0 border-r border-slate-200 dark:border-slate-800">
