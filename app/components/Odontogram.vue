@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ChevronLeft, ChevronRight, Trash2, Check, Printer, LayoutGrid, Smile } from 'lucide-vue-next'
+import { ChevronLeft, ChevronRight, Trash2, Check, Printer, LayoutGrid, Box } from 'lucide-vue-next'
 import type { FindingKind, Surface } from '~/composables/useClinic'
 import { FINDINGS, TREATMENT_PRICES } from '~/composables/useClinic'
 import { allTeeth, rows, surfacesText, toothName, SURFACE_LABEL, type Dentition } from '~/utils/teeth'
@@ -8,7 +8,8 @@ import { money } from '~/utils/format'
 const props = defineProps<{ patientId: string }>()
 const { db, addRecord, removeRecord, toggleRecordDone } = useClinic()
 
-const view = ref<'anatomica' | 'clasica'>('anatomica')
+const view = ref<'anatomica' | 'clasica'>('clasica')
+const history = ref(false)
 const dentition = ref<Dentition>('permanente')
 const selected = ref(11)
 const mode = ref<'hallazgo' | 'tratamiento'>('hallazgo')
@@ -71,7 +72,7 @@ defineExpose({ print })
           </div>
           <div class="seg">
             <button :class="view === 'clasica' && 'on'" @click="view = 'clasica'"><LayoutGrid class="mr-1 inline size-4" />Clásica</button>
-            <button :class="view === 'anatomica' && 'on'" @click="view = 'anatomica'"><Smile class="mr-1 inline size-4" />Anatómica</button>
+            <button :class="view === 'anatomica' && 'on'" @click="view = 'anatomica'"><Box class="mr-1 inline size-4" />3D</button>
           </div>
           <div class="seg">
             <button v-for="d in ['permanente', 'temporal', 'mixta'] as const" :key="d" :class="dentition === d && 'on'" @click="dentition = d">
@@ -83,21 +84,10 @@ defineExpose({ print })
 
         <ArchView v-if="view === 'anatomica'" class="mt-5" :dentition="dentition" :records="records" :selected="selected" :picked="picked"
           @select="selectTooth" @surface="clickSurface" />
-        <div v-else class="mt-6 space-y-6 overflow-x-auto pb-2">
-          <div v-for="(row, ri) in rows(dentition)" :key="ri" class="flex justify-center gap-0.5">
-            <template v-for="(t, i) in row" :key="t">
-              <div v-if="i === row.length / 2" class="mx-2 w-px self-stretch bg-slate-300" />
-              <button class="flex flex-col items-center gap-1 rounded-lg py-1 hover:bg-slate-50 dark:hover:bg-slate-800"
-                :class="ri >= rows(dentition).length / 2 && 'flex-col-reverse'" @click="selectTooth(t)">
-                <span class="text-xs font-semibold" :class="selected === t ? 'text-brand-600' : 'text-slate-500'">{{ t }}</span>
-                <ToothSvg :tooth="t" :records="byTooth(t)" :selected="selected === t" :size="32"
-                  :picked="selected === t ? picked : []" @surface="s => clickSurface(t, s)" />
-              </button>
-            </template>
-          </div>
-        </div>
+        <ClassicOdontogram v-else class="mt-4" :dentition="dentition" :records="records" :selected="selected" :picked="picked"
+          @select="selectTooth" @surface="clickSurface" />
 
-        <div class="mt-4 flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-600">
+        <div v-if="view === 'anatomica'" class="mt-4 flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-600">
           <span v-for="(f, k) in FINDINGS" :key="k" class="flex items-center gap-1.5">
             <span class="size-2.5 rounded-full" :style="{ background: f.color }" />{{ f.label }}
           </span>
@@ -147,7 +137,7 @@ defineExpose({ print })
       </div>
 
       <div class="mt-5 flex flex-col items-center">
-        <ToothSvg :tooth="selected" :records="current" :size="110" :picked="picked" @surface="s => clickSurface(selected, s)" />
+        <SurfaceBox :tooth="selected" :records="current" :size="130" :picked="picked" letters @surface="s => clickSurface(selected, s)" />
         <button class="mt-4 rounded-full px-4 py-1.5 text-sm font-medium"
           :class="picked.length ? 'bg-slate-100 text-slate-700' : 'bg-brand-700 text-white'" @click="picked = []">
           Pieza completa
@@ -177,13 +167,18 @@ defineExpose({ print })
       </div>
 
       <div class="mt-6 border-t border-slate-100 pt-4 dark:border-slate-800">
-        <p class="text-sm font-semibold">En esta pieza</p>
+        <div class="flex items-center justify-between">
+          <p class="text-sm font-semibold">En esta pieza</p>
+          <button class="text-sm text-slate-600 hover:underline" @click="history = !history">{{ history ? 'Ocultar historial' : 'Ver historial' }}</button>
+        </div>
         <p v-if="!current.length" class="mt-1 text-sm text-slate-500">Sin registros.</p>
         <ul class="mt-2 space-y-2">
-          <li v-for="r in current" :key="r.id" class="flex items-start gap-2 text-sm">
+          <li v-for="r in (history ? current : current.filter(r => r.mode === 'hallazgo' || !r.done))" :key="r.id" class="flex items-start gap-2 text-sm">
             <span class="mt-1.5 size-2.5 shrink-0 rounded-full" :style="{ background: FINDINGS[r.kind].color }" />
             <div class="flex-1">
-              <p>{{ FINDINGS[r.kind].label }} <span class="text-slate-400">· {{ surfacesText(r.surfaces) }}</span></p>
+              <p class="flex items-center gap-2"><span class="font-semibold">{{ FINDINGS[r.kind].label }}</span>
+                <span class="ml-auto rounded-full bg-slate-100 px-2 py-0.5 text-[10px] text-slate-600 dark:bg-slate-800">{{ r.mode === 'hallazgo' ? 'Vigente' : r.done ? 'Realizado' : 'Pendiente' }}</span></p>
+              <p class="text-xs text-slate-500">{{ surfacesText(r.surfaces) }}</p>
               <p class="text-xs text-slate-500">{{ r.mode === 'hallazgo' ? 'Hallazgo' : r.done ? 'Tratamiento realizado' : 'Tratamiento pendiente' }} · {{ r.date }}<span v-if="r.notes"> · {{ r.notes }}</span></p>
             </div>
             <button v-if="r.mode === 'tratamiento'" class="text-slate-400 hover:text-emerald-600" :title="r.done ? 'Marcar pendiente' : 'Marcar realizado'" @click="toggleRecordDone(r.id)"><Check class="size-4" /></button>
