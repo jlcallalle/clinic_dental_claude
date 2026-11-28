@@ -10,7 +10,7 @@ const tab = ref<'clinica' | 'finanzas' | 'comercial'>('clinica')
 const updated = ref(new Date())
 
 const hour = new Date().getHours()
-const greeting = hour < 12 ? 'Buenos días Claudio 123' : hour < 19 ? 'Buenas tardes' : 'Buenas noches'
+const greeting = hour < 12 ? 'Buenos días Claudio ' : hour < 19 ? 'Buenas tardes Claudio' : 'Buenas noches Claudio'
 
 const today = computed(() => db.value.appointments.filter(a => a.date === todayIso()))
 const clinical = computed(() => [
