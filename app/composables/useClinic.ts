@@ -41,14 +41,14 @@ export const FINDINGS: Record<FindingKind, { label: string; color: string }> = {
   no_erupcionada: { label: 'No erupcionada', color: '#7c3aed' },
 }
 // Procedimientos rápidos del panel de tratamiento: cómo se dibujan una vez realizados y precio sugerido.
-export const PROCEDURES: { label: string; kind: FindingKind; price: number; noDraw?: boolean }[] = [
-  { label: 'Restauración con resina', kind: 'restauracion', price: 150 },
-  { label: 'Endodoncia', kind: 'endodoncia', price: 450 },
-  { label: 'Corona', kind: 'corona', price: 650 },
+export const PROCEDURES: { label: string; kind: FindingKind; price: number; noDraw?: boolean; sku?: string }[] = [
+  { label: 'Restauración con resina', kind: 'restauracion', price: 150, sku: 'DD-RES' },
+  { label: 'Endodoncia', kind: 'endodoncia', price: 450, sku: 'DD-ENDO' },
+  { label: 'Corona', kind: 'corona', price: 650, sku: 'DD-COR' },
   { label: 'Exodoncia', kind: 'ausente', price: 120 },
   { label: 'Sellante', kind: 'restauracion', price: 60 },
-  { label: 'Profilaxis', kind: 'restauracion', price: 80, noDraw: true },
-  { label: 'Implante', kind: 'implante', price: 2800 },
+  { label: 'Profilaxis', kind: 'restauracion', price: 80, noDraw: true, sku: 'DD-PROF' },
+  { label: 'Implante', kind: 'implante', price: 2800, sku: 'DD-IMP' },
 ]
 export const recordLabel = (r: { procedure?: string; kind: FindingKind }) => r.procedure || FINDINGS[r.kind].label
 

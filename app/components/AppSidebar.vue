@@ -1,13 +1,14 @@
 <script setup lang="ts">
 import {
   Home, HeartPulse, BarChart3, Wallet, Users, Settings, ChevronRight,
-  CalendarDays, TriangleAlert, ClipboardList, LineChart, Stethoscope,
+  CalendarDays, TriangleAlert, ClipboardList, LineChart, Stethoscope, Database,
 } from 'lucide-vue-next'
 
 defineProps<{ collapsed: boolean }>()
 const route = useRoute()
 
-const groups = [
+type Item = { to: string; label: string; icon?: any; children?: { to: string; label: string }[] }
+const groups: { key: string; label: string; icon: any; items: Item[] }[] = [
   {
     key: 'clinica', label: 'Clínica', icon: HeartPulse,
     items: [
@@ -19,8 +20,19 @@ const groups = [
     ],
   },
   { key: 'comercial', label: 'Comercial y CRM', icon: BarChart3, items: [
-    { to: '/comercial/presupuestos', label: 'Presupuestos', icon: ClipboardList },
-    { to: '/comercial/campanas', label: 'Campañas', icon: LineChart },
+    { to: '/comercial/mi-dia', label: 'Mi día comercial', icon: CalendarDays },
+    { to: '/comercial/consola', label: 'Consola de ventas', icon: LineChart },
+    { to: '/comercial/clientes', label: 'Clientes', icon: Users },
+    { to: '/comercial/leads', label: 'Leads', icon: Users },
+    { to: '/comercial/oportunidades', label: 'Oportunidades', icon: LineChart },
+    { to: '/comercial/embudos', label: 'Embudos y etapas', icon: Settings },
+    { to: '/comercial/cotizaciones', label: 'Cotizaciones', icon: ClipboardList },
+    { to: '/comercial/contratos', label: 'Contratos', icon: ClipboardList },
+    { to: '/comercial/marketing', label: 'Marketing', icon: LineChart, children: [
+      { to: '/comercial/marketing/campanas', label: 'Campañas' },
+      { to: '/comercial/marketing/segmentos', label: 'Segmentos' },
+      { to: '/comercial/marketing/plantillas', label: 'Plantillas de mensajes' },
+    ] },
   ] },
   { key: 'finanzas', label: 'Finanzas', icon: Wallet, items: [
     { to: '/finanzas/caja', label: 'Caja', icon: Wallet },
@@ -33,11 +45,21 @@ const groups = [
     { to: '/admin/usuarios', label: 'Usuarios', icon: Users },
     { to: '/admin/consultorios', label: 'Consultorios', icon: Settings },
   ] },
+  { key: 'maestros', label: 'Datos maestros', icon: Database, items: [
+    { to: '/maestros/bancos', label: 'Bancos' },
+    { to: '/maestros/paises', label: 'Países' },
+    { to: '/maestros/ciudades', label: 'Ciudades' },
+    { to: '/maestros/tipos-de-cambio', label: 'Tipos de cambio' },
+    { to: '/maestros/unidades-de-medida', label: 'Unidades de medida' },
+    { to: '/maestros/productos', label: 'Productos y servicios' },
+    { to: '/maestros/categorias-de-producto', label: 'Categorías de producto' },
+    { to: '/maestros/catalogo-cie-11', label: 'Catálogo CIE-11' },
+  ] },
 ]
 
 const open = ref<Record<string, boolean>>({})
 watch(() => route.path, (p) => {
-  for (const g of groups) if (g.items.some(i => p.startsWith(i.to))) open.value[g.key] = true
+  for (const g of groups) for (const i of g.items) if (p.startsWith(i.to)) { open.value[g.key] = true; if (i.children) open.value[i.to] = true }
 }, { immediate: true })
 </script>
 
@@ -80,7 +102,19 @@ watch(() => route.path, (p) => {
         </button>
         <ul v-if="open[g.key] && !collapsed" class="pb-2 pl-11">
           <li v-for="i in g.items" :key="i.to">
+            <template v-if="i.children">
+              <button class="flex w-full items-center px-3 py-1.5 pr-6 text-left text-side-muted transition hover:text-white"
+                :class="route.path.startsWith(i.to) && '!text-white'" @click="open[i.to] = !open[i.to]">
+                <span class="flex-1">{{ i.label }}</span><ChevronRight class="size-3.5 transition" :class="open[i.to] && 'rotate-90'" />
+              </button>
+              <ul v-if="open[i.to]" class="pl-4">
+                <li v-for="c in i.children" :key="c.to">
+                  <NuxtLink :to="c.to" class="block px-3 py-1.5 text-side-muted transition hover:text-white" :class="route.path.startsWith(c.to) && '!text-white'">{{ c.label }}</NuxtLink>
+                </li>
+              </ul>
+            </template>
             <NuxtLink
+              v-else
               :to="i.to"
               class="block px-3 py-1.5 text-side-muted transition hover:text-white"
               :class="route.path.startsWith(i.to) && '!text-white'"

@@ -23,7 +23,10 @@ const professionalId = ref('')
 const indication = ref('')
 const tPrice = ref<number | null>(null)
 const quick = computed(() => PROCEDURES.find(p => p.label.toLowerCase() === procedure.value.trim().toLowerCase()))
-watch(procedure, () => { if (quick.value) tPrice.value = quick.value.price })
+const { products, bySku } = useCatalog()
+// Precio desde el catálogo (Datos maestros): por SKU del botón rápido o por nombre exacto del producto
+const catalogItem = computed(() => bySku(quick.value?.sku) ?? products.value.find(p => p.active && p.name.toLowerCase() === procedure.value.trim().toLowerCase()))
+watch(procedure, () => { tPrice.value = catalogItem.value?.price ?? quick.value?.price ?? tPrice.value })
 const canSave = computed(() => mode.value === 'hallazgo' || !!procedure.value.trim())
 const summary = computed(() => {
   const what = mode.value === 'hallazgo' ? FINDINGS[kind.value].label : (procedure.value.trim() || 'Procedimiento sin indicar')
@@ -181,7 +184,10 @@ defineExpose({ print })
       <template v-else>
         <label class="mt-5 block text-sm font-medium">Procedimiento</label>
         <input v-model="procedure" class="input mt-1.5" list="procedimientos" placeholder="Escribe o elige un procedimiento" />
-        <datalist id="procedimientos"><option v-for="p in PROCEDURES" :key="p.label" :value="p.label" /></datalist>
+        <datalist id="procedimientos">
+          <option v-for="p in PROCEDURES" :key="p.label" :value="p.label" />
+          <option v-for="p in products.filter(x => x.active)" :key="p.id" :value="p.name">{{ p.sku }} · S/ {{ p.price }}</option>
+        </datalist>
         <div class="mt-2 flex flex-wrap gap-1.5">
           <button v-for="p in PROCEDURES" :key="p.label" type="button" class="rounded-full border px-2.5 py-0.5 text-xs"
             :class="quick?.label === p.label ? 'border-indigo-600 bg-indigo-600 text-white' : 'border-slate-300 text-slate-700 hover:bg-slate-50 dark:text-slate-300 dark:hover:bg-slate-800'"
@@ -194,7 +200,7 @@ defineExpose({ print })
         </select>
         <label class="mt-4 block text-sm font-medium">Indicación del tratamiento</label>
         <textarea v-model="indication" rows="2" class="input mt-1.5" placeholder="Material, sesiones, indicaciones al paciente…" />
-        <label class="label mt-3">Precio (S/)</label>
+        <label class="label mt-3">Precio (S/) <span v-if="catalogItem" class="font-normal text-slate-400">· catálogo {{ catalogItem.sku }}</span></label>
         <input v-model.number="tPrice" type="number" min="0" class="input" placeholder="0.00" />
       </template>
 
