@@ -81,7 +81,11 @@ Endpoints en `server/api/finanzas/`:
 | GET | `/api/empresa` | Configuración de compañía |
 | PUT | `/api/empresa/datos`, `/api/empresa/zona-horaria`, `/api/empresa/modo-atencion` | Guardar cada tarjeta de Datos básicos |
 | POST / GET / DELETE | `/api/empresa/logo` | Subir (campo `logo`) / ver / quitar el logo |
-| GET / POST | `/api/equipo/usuarios` | Buscar cuentas por correo / crear cuenta |
+| GET | `/api/equipo/usuarios?correo=` | Buscar cuentas que aún no son miembros |
+| POST | `/api/equipo/cuentas` | Nueva cuenta de personal (contraseña con hash scrypt) y alta como miembro |
+| GET / POST | `/api/equipo/roles` | Roles personalizados + catálogo de capacidades y perfiles clínicos / crear rol |
+| PUT / DELETE | `/api/equipo/roles/:id` | Editar / eliminar rol (no si está asignado) |
+| GET | `/api/auditoria?accion=&entidad=&entidad_id=&usuario=&ip=&pagina=&porPagina=` | Auditoría (solo lectura). Las creaciones, ediciones y eliminaciones se registran solas |
 | GET / POST | `/api/equipo/miembros` | Miembros de la compañía / agregar (el primero queda como Propietario) |
 | PATCH / DELETE | `/api/equipo/miembros/:id` | Cambiar rol, predeterminada, vendedor o permisos / quitar acceso |
 
@@ -90,7 +94,8 @@ Para usar Supabase:
 1. En Supabase, abre **SQL Editor** y ejecuta los archivos de `supabase/migrations/`:
    `20261130_movimientos.sql` (tabla `movimientos` y bucket `comprobantes`) y
    `20261130_empresa_config.sql` (tabla `empresa_config` y bucket `empresa` para el logo) y
-   `20261130_equipo.sql` (tablas `usuarios` y `miembros`).
+   `20261130_equipo.sql` (tablas `usuarios`, `miembros` y `roles`) y
+   `20261130_auditoria.sql` (tabla `auditoria`, de solo lectura: un trigger impide editar o borrar eventos).
 2. Copia `.env.example` como `.env` y completa `SUPABASE_URL` y `SUPABASE_SERVICE_ROLE_KEY`
    (Project Settings → API). La clave solo la usa el servidor; nunca llega al navegador.
 3. Reinicia `npm run dev`. La página mostrará "Supabase" junto al botón de refrescar.

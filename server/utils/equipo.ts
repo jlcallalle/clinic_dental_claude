@@ -6,6 +6,7 @@ import { join } from 'node:path'
 import { randomUUID, scrypt, randomBytes, timingSafeEqual } from 'node:crypto'
 import { promisify } from 'node:util'
 import { supa, supaHeaders, DATA_DIR } from './supabase'
+import { ALCANCES, TODAS } from './permisos'
 
 export const ROLES = ['propietario', 'administrador', 'odontologo', 'recepcion', 'contabilidad', 'miembro'] as const
 export type Rol = typeof ROLES[number]
@@ -49,18 +50,22 @@ export const PAISES: Record<string, { nombre: string; digitos: [number, number] 
 export interface Miembro {
   id: string; usuario_id: string; rol: Rol; predeterminada: boolean; vendedor: boolean
   permisos: Modulo[] | null // null = los del rol
+  rol_id?: string | null // rol personalizado: si existe, reemplaza al rol base
   creado_en: string
 }
 export type MiembroConUsuario = Miembro & { usuario: Usuario }
+export interface RolPersonalizado {
+  id: string; nombre: string; descripcion: string; alcance: keyof typeof ALCANCES; capacidades: string[]; creado_en: string
+}
 
 const fail = (status: number, msg: string): never => { throw createError({ statusCode: status, statusMessage: msg }) }
 const correoOk = (c: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(c)
 
 // ---------- Local ----------
 const FILE = join(DATA_DIR, 'equipo.json')
-type Local = { usuarios: UsuarioGuardado[]; miembros: Miembro[] }
+type Local = { usuarios: UsuarioGuardado[]; miembros: Miembro[]; roles: RolPersonalizado[] }
 async function leer(): Promise<Local> {
-  try { return JSON.parse(await fs.readFile(FILE, 'utf8')) } catch { return { usuarios: [], miembros: [] } }
+  try { return { roles: [], ...JSON.parse(await fs.readFile(FILE, 'utf8')) } } catch { return { usuarios: [], miembros: [], roles: [] } }
 }
 async function escribir(d: Local) { await fs.mkdir(DATA_DIR, { recursive: true }); await fs.writeFile(FILE, JSON.stringify(d, null, 2)) }
 
@@ -90,7 +95,7 @@ async function crearUsuario(body: any): Promise<Usuario> {
   if (password.length < 8) fail(400, 'La contraseña debe tener al menos 8 caracteres.')
   if (password.length > 72) fail(400, 'La contraseña no puede tener más de 72 caracteres.')
   let telefono = ''
-  const numero = String(body?.telefono ?? '').replace(/D/g, '')
+  const numero = String(body?.telefono ?? '').replace(/\D/g, '')
   if (numero) {
     const codigo = String(body?.codigo_pais ?? '+51')
     const pais = PAISES[codigo]
@@ -125,7 +130,7 @@ async function borrarUsuario(id: string) {
 export async function crearCuenta(body: any): Promise<MiembroConUsuario> {
   const usuario = await crearUsuario(body)
   try {
-    return await agregarMiembro({ usuario_id: usuario.id, rol: body?.rol, predeterminada: body?.predeterminada })
+    return await agregarMiembro({ usuario_id: usuario.id, rol: body?.rol, rol_id: body?.rol_id, predeterminada: body?.predeterminada })
   } catch (e) {
     await borrarUsuario(usuario.id).catch(() => {})
     throw e
@@ -148,7 +153,7 @@ export async function listarMiembros(): Promise<MiembroConUsuario[]> {
   }).sort(orden)
 }
 
-async function obtenerMiembro(id: string): Promise<MiembroConUsuario> {
+export async function obtenerMiembro(id: string): Promise<MiembroConUsuario> {
   const m = (await listarMiembros()).find(x => x.id === id)
   if (!m) fail(404, 'Miembro no encontrado.')
   return m!
@@ -161,11 +166,13 @@ export async function agregarMiembro(body: any): Promise<MiembroConUsuario> {
   const s = supa()
   const usuario = s
     ? (await $fetch<Usuario[]>(`${s.url}/rest/v1/usuarios?id=eq.${encodeURIComponent(usuario_id)}&select=${USER_COLS}`, { headers: supaHeaders(s.key) }))[0]
-    : (() => { return leer().then(d => { const u = d.usuarios.find(x => x.id === usuario_id); return u ? publico(u) : undefined }) })()
+    : await leer().then((d) => { const u = d.usuarios.find(x => x.id === usuario_id); return u ? publico(u) : undefined })
   if (!usuario) fail(404, 'Usuario no encontrado.')
   // El primer miembro es el propietario.
-  const rol: Rol = actuales.length === 0 ? 'propietario' : (ROLES_ASIGNABLES.includes(body?.rol) ? body.rol : 'miembro')
-  const nuevo = { usuario_id, rol, predeterminada: !!body?.predeterminada, vendedor: false, permisos: null }
+  const primero = actuales.length === 0
+  const rol: Rol = primero ? 'propietario' : (ROLES_ASIGNABLES.includes(body?.rol) ? body.rol : 'miembro')
+  const rol_id = primero ? null : await validarRolId(body?.rol_id)
+  const nuevo = { usuario_id, rol, rol_id, predeterminada: !!body?.predeterminada, vendedor: false, permisos: null }
   if (s) {
     const [m] = await $fetch<Miembro[]>(`${s.url}/rest/v1/miembros`, {
       method: 'POST', body: nuevo, headers: supaHeaders(s.key, { Prefer: 'return=representation' }),
@@ -185,6 +192,10 @@ export async function actualizarMiembro(id: string, body: any): Promise<MiembroC
     if (actual.rol === 'propietario') fail(403, 'El rol del propietario no se puede cambiar.')
     if (!ROLES_ASIGNABLES.includes(body.rol)) fail(400, 'Rol no válido.')
     cambios.rol = body.rol
+  }
+  if (body?.rol_id !== undefined) {
+    if (actual.rol === 'propietario') fail(403, 'El rol del propietario no se puede cambiar.')
+    cambios.rol_id = await validarRolId(body.rol_id)
   }
   if (body?.predeterminada !== undefined) cambios.predeterminada = !!body.predeterminada
   if (body?.vendedor !== undefined) cambios.vendedor = !!body.vendedor
@@ -211,4 +222,76 @@ export async function eliminarMiembro(id: string) {
   const s = supa()
   if (s) await $fetch(`${s.url}/rest/v1/miembros?id=eq.${encodeURIComponent(id)}`, { method: 'DELETE', headers: supaHeaders(s.key) })
   else { const d = await leer(); d.miembros = d.miembros.filter(x => x.id !== id); await escribir(d) }
+}
+
+// ---------- Roles personalizados ----------
+// Un rol asignado a un miembro reemplaza los permisos de su rol base: puede exactamente lo marcado y nada más.
+async function validarRolId(v: unknown): Promise<string | null> {
+  if (v === null || v === undefined || v === '') return null
+  const id = String(v)
+  if (!(await listarRoles()).some(r => r.id === id)) fail(400, 'El rol elegido no existe.')
+  return id
+}
+
+function validarRol(b: any): Omit<RolPersonalizado, 'id' | 'creado_en'> {
+  const nombre = String(b?.nombre ?? '').trim().slice(0, 60)
+  if (!nombre) fail(400, 'El nombre del rol es obligatorio.')
+  const alcance = String(b?.alcance ?? 'compania')
+  if (!(alcance in ALCANCES)) fail(400, 'Alcance de datos no válido.')
+  if (!Array.isArray(b?.capacidades)) fail(400, 'Marca al menos una capacidad.')
+  const capacidades = [...new Set((b.capacidades as unknown[]).map(String))]
+  if (capacidades.some(c => !TODAS.has(c))) fail(400, 'Hay capacidades que no existen.')
+  if (!capacidades.length) fail(400, 'Marca al menos una capacidad.')
+  return { nombre, descripcion: String(b?.descripcion ?? '').trim().slice(0, 200), alcance: alcance as RolPersonalizado['alcance'], capacidades }
+}
+
+export async function listarRoles(): Promise<RolPersonalizado[]> {
+  const s = supa()
+  if (s) return await $fetch<RolPersonalizado[]>(`${s.url}/rest/v1/roles?select=*&order=nombre.asc`, { headers: supaHeaders(s.key) })
+  return (await leer()).roles.sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'))
+}
+
+async function nombreLibre(nombre: string, exceptoId?: string) {
+  const n = nombre.toLowerCase()
+  if ((await listarRoles()).some(r => r.nombre.toLowerCase() === n && r.id !== exceptoId)) fail(409, 'Ya existe un rol con ese nombre.')
+}
+
+export async function crearRol(body: any): Promise<RolPersonalizado> {
+  const data = validarRol(body)
+  await nombreLibre(data.nombre)
+  const s = supa()
+  if (s) {
+    const [r] = await $fetch<RolPersonalizado[]>(`${s.url}/rest/v1/roles`, {
+      method: 'POST', body: data, headers: supaHeaders(s.key, { Prefer: 'return=representation' }),
+    })
+    return r!
+  }
+  const d = await leer()
+  const r: RolPersonalizado = { ...data, id: randomUUID(), creado_en: new Date().toISOString() }
+  d.roles.push(r); await escribir(d)
+  return r
+}
+
+export async function actualizarRol(id: string, body: any): Promise<RolPersonalizado> {
+  const actual = (await listarRoles()).find(r => r.id === id)
+  if (!actual) fail(404, 'Rol no encontrado.')
+  const data = validarRol(body)
+  await nombreLibre(data.nombre, id)
+  const s = supa()
+  if (s) await $fetch(`${s.url}/rest/v1/roles?id=eq.${encodeURIComponent(id)}`, { method: 'PATCH', body: data, headers: supaHeaders(s.key) })
+  else {
+    const d = await leer()
+    const i = d.roles.findIndex(r => r.id === id)
+    d.roles[i] = { ...d.roles[i]!, ...data }
+    await escribir(d)
+  }
+  return { ...actual!, ...data }
+}
+
+export async function eliminarRol(id: string) {
+  const enUso = (await listarMiembros()).filter(m => m.rol_id === id).length
+  if (enUso) fail(409, `El rol está asignado a ${enUso} ${enUso === 1 ? 'miembro' : 'miembros'}. Cámbiales el rol antes de eliminarlo.`)
+  const s = supa()
+  if (s) await $fetch(`${s.url}/rest/v1/roles?id=eq.${encodeURIComponent(id)}`, { method: 'DELETE', headers: supaHeaders(s.key) })
+  else { const d = await leer(); d.roles = d.roles.filter(r => r.id !== id); await escribir(d) }
 }

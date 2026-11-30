@@ -1,9 +1,11 @@
 <script setup lang="ts">
-import { UserPlus, UserRoundPlus, SlidersHorizontal, Trash2, Database, Check } from 'lucide-vue-next'
+import { UserPlus, UserRoundPlus, SlidersHorizontal, Trash2, Database, Check, Mail, KeyRound, Eye, EyeOff, RefreshCw, Copy, IdCard } from 'lucide-vue-next'
 
 type Rol = 'propietario' | 'administrador' | 'odontologo' | 'recepcion' | 'contabilidad' | 'miembro'
-interface Usuario { id: string; nombre: string; correo: string }
-interface Miembro { id: string; usuario_id: string; rol: Rol; predeterminada: boolean; vendedor: boolean; permisos: string[] | null; usuario: Usuario }
+interface Usuario { id: string; nombre: string; apellido?: string; correo: string; telefono?: string }
+interface Miembro { id: string; usuario_id: string; rol: Rol; rol_id?: string | null; predeterminada: boolean; vendedor: boolean; permisos: string[] | null; usuario: Usuario }
+interface RolPersonalizado { id: string; nombre: string; capacidades: string[] }
+const nombreCompleto = (u: Usuario) => [u.nombre, u.apellido].filter(Boolean).join(' ')
 
 const ROL_LABEL: Record<Rol, string> = {
   propietario: 'Propietario', administrador: 'Administrador', odontologo: 'Odontólogo', recepcion: 'Recepción', contabilidad: 'Contabilidad', miembro: 'Miembro',
@@ -15,6 +17,13 @@ const MOD_LABEL: Record<string, string> = {
 
 const { data: config } = await useFetch<{ roles: Rol[]; modulos: string[]; permisosPorRol: Record<Rol, string[]>; backend: string }>('/api/equipo/config')
 const { data: miembros, refresh } = await useFetch<Miembro[]>('/api/equipo/miembros', { default: () => [] })
+const { data: rolesData } = await useFetch<{ roles: RolPersonalizado[] }>('/api/equipo/roles')
+const { data: empresa } = await useFetch<{ nombre_legal: string; nombre_comercial: string }>('/api/empresa')
+const personalizados = computed(() => rolesData.value?.roles ?? [])
+// Valor del selector de rol: "base:<rol>" o "rol:<id personalizado>"
+const valorRol = (m: { rol: Rol; rol_id?: string | null }) => (m.rol_id ? `rol:${m.rol_id}` : `base:${m.rol}`)
+const parsearRol = (v: string) => (v.startsWith('rol:') ? { rol_id: v.slice(4) } : { rol: v.slice(5) as Rol, rol_id: null })
+const nombreRol = (m: Miembro) => (m.rol_id ? personalizados.value.find(r => r.id === m.rol_id)?.nombre ?? 'Rol eliminado' : ROL_LABEL[m.rol])
 const apiError = (e: any) => e?.data?.statusMessage || e?.statusMessage || 'No se pudo completar. Intenta de nuevo.'
 const aviso = ref<{ tipo: 'ok' | 'error'; texto: string } | null>(null)
 const avisar = (tipo: 'ok' | 'error', texto: string) => { aviso.value = { tipo, texto }; if (tipo === 'ok') setTimeout(() => (aviso.value = null), 3000) }
@@ -24,7 +33,7 @@ const correo = ref('')
 const resultados = ref<Usuario[]>([])
 const elegido = ref<Usuario | null>(null)
 const buscando = ref(false)
-const rol = ref<Rol>('miembro')
+const rol = ref('base:miembro')
 const predeterminada = ref(false)
 const agregando = ref(false)
 let t: ReturnType<typeof setTimeout> | undefined
@@ -43,23 +52,54 @@ async function agregar() {
   if (!elegido.value) return
   agregando.value = true
   try {
-    await $fetch('/api/equipo/miembros', { method: 'POST', body: { usuario_id: elegido.value.id, rol: rol.value, predeterminada: predeterminada.value } })
-    avisar('ok', `${elegido.value.nombre} ahora tiene acceso a la compañía.`)
-    correo.value = ''; elegido.value = null; rol.value = 'miembro'; predeterminada.value = false
+    await $fetch('/api/equipo/miembros', { method: 'POST', body: { usuario_id: elegido.value.id, ...parsearRol(rol.value), predeterminada: predeterminada.value } })
+    avisar('ok', `${nombreCompleto(elegido.value)} ahora tiene acceso a la compañía.`)
+    correo.value = ''; elegido.value = null; rol.value = 'base:miembro'; predeterminada.value = false
     await refresh()
   } catch (e) { avisar('error', apiError(e)) } finally { agregando.value = false }
 }
 
-// ---------- Crear cuenta nueva ----------
-const nueva = ref<{ nombre: string; correo: string } | null>(null)
+// ---------- Nueva cuenta de personal ----------
+const PAISES = [
+  { codigo: '+51', bandera: 'PE', nombre: 'Perú', ejemplo: '999 999 999' }, { codigo: '+56', bandera: 'CL', nombre: 'Chile', ejemplo: '9 1234 5678' },
+  { codigo: '+57', bandera: 'CO', nombre: 'Colombia', ejemplo: '300 123 4567' }, { codigo: '+593', bandera: 'EC', nombre: 'Ecuador', ejemplo: '99 123 4567' },
+  { codigo: '+591', bandera: 'BO', nombre: 'Bolivia', ejemplo: '7123 4567' }, { codigo: '+54', bandera: 'AR', nombre: 'Argentina', ejemplo: '11 1234 5678' },
+  { codigo: '+52', bandera: 'MX', nombre: 'México', ejemplo: '55 1234 5678' }, { codigo: '+1', bandera: 'US', nombre: 'Estados Unidos', ejemplo: '201 555 0123' },
+  { codigo: '+34', bandera: 'ES', nombre: 'España', ejemplo: '612 34 56 78' },
+]
+function generarPassword(largo = 14) {
+  const grupos = ['ABCDEFGHJKLMNPQRSTUVWXYZ', 'abcdefghijkmnpqrstuvwxyz', '23456789', '*#@!%&?+']
+  const todos = grupos.join('')
+  const rnd = (n: number) => { const a = new Uint32Array(1); crypto.getRandomValues(a); return a[0]! % n }
+  const chars = grupos.map(g => g[rnd(g.length)]!) // al menos uno de cada tipo
+  while (chars.length < largo) chars.push(todos[rnd(todos.length)]!)
+  for (let i = chars.length - 1; i > 0; i--) { const j = rnd(i + 1); [chars[i], chars[j]] = [chars[j]!, chars[i]!] }
+  return chars.join('')
+}
+const nueva = ref<{ nombre: string; apellido: string; correo: string; codigo_pais: string; telefono: string; password: string; rol: string } | null>(null)
+const verPassword = ref(true)
+const copiado = ref(false)
+const creando = ref(false)
 const errorNueva = ref('')
+const pais = computed(() => PAISES.find(p => p.codigo === nueva.value?.codigo_pais) ?? PAISES[0]!)
+function abrirNueva() {
+  nueva.value = { nombre: '', apellido: '', correo: correo.value.includes('@') ? correo.value : '', codigo_pais: '+51', telefono: '', password: generarPassword(), rol: 'base:miembro' }
+  verPassword.value = true; errorNueva.value = ''; copiado.value = false
+}
+async function copiarPassword() {
+  try { await navigator.clipboard.writeText(nueva.value!.password); copiado.value = true; setTimeout(() => (copiado.value = false), 2000) } catch { errorNueva.value = 'No se pudo copiar; cópiala manualmente.' }
+}
+const puedeCrear = computed(() => !!nueva.value && nueva.value.nombre.trim() && nueva.value.correo.trim() && nueva.value.password.length >= 8 && !creando.value)
 async function crearCuenta() {
-  errorNueva.value = ''
+  if (!nueva.value || !puedeCrear.value) return
+  errorNueva.value = ''; creando.value = true
+  const { rol: r, ...datos } = nueva.value
   try {
-    const u = await $fetch<Usuario>('/api/equipo/usuarios', { method: 'POST', body: nueva.value })
-    nueva.value = null; elegir(u)
-    avisar('ok', `Cuenta creada para ${u.correo}. Elige su rol y pulsa Agregar.`)
-  } catch (e) { errorNueva.value = apiError(e) }
+    const m = await $fetch<Miembro>('/api/equipo/cuentas', { method: 'POST', body: { ...datos, ...parsearRol(r) } })
+    nueva.value = null
+    avisar('ok', `Cuenta creada para ${m.usuario.correo} y agregada como ${nombreRol(m)}. Comparte la contraseña inicial por un canal seguro.`)
+    await refresh()
+  } catch (e) { errorNueva.value = apiError(e) } finally { creando.value = false }
 }
 
 // ---------- Miembros activos ----------
@@ -70,7 +110,7 @@ async function cambiar(m: Miembro, cambios: Partial<Miembro>) {
   catch (e) { Object.assign(m, antes); avisar('error', apiError(e)) }
 }
 async function quitar(m: Miembro) {
-  if (!confirm(`¿Quitar el acceso de ${m.usuario.nombre} (${m.usuario.correo}) a la compañía? Su cuenta no se elimina.`)) return
+  if (!confirm(`¿Quitar el acceso de ${nombreCompleto(m.usuario)} (${m.usuario.correo}) a la compañía? Su cuenta no se elimina.`)) return
   try { await $fetch(`/api/equipo/miembros/${m.id}`, { method: 'DELETE' }); avisar('ok', 'Miembro quitado.'); await refresh() }
   catch (e) { avisar('error', apiError(e)) }
 }
@@ -78,7 +118,10 @@ async function quitar(m: Miembro) {
 // ---------- Permisos ----------
 const permisosDe = ref<Miembro | null>(null)
 const seleccion = ref<string[]>([])
-function abrirPermisos(m: Miembro) { permisosDe.value = m; seleccion.value = [...(m.permisos ?? config.value?.permisosPorRol[m.rol] ?? [])] }
+function abrirPermisos(m: Miembro) {
+  if (m.rol_id) return navigateTo({ query: { seccion: 'roles', rol: m.rol_id } })
+  permisosDe.value = m; seleccion.value = [...(m.permisos ?? config.value?.permisosPorRol[m.rol] ?? [])]
+}
 const efectivos = (m: Miembro) => m.permisos ?? config.value?.permisosPorRol[m.rol] ?? []
 async function guardarPermisos(usarRol = false) {
   const m = permisosDe.value!; permisosDe.value = null
@@ -102,7 +145,7 @@ async function guardarPermisos(usarRol = false) {
           <h3 class="text-lg font-semibold">Agregar miembro</h3>
           <p class="text-sm text-slate-500">Busca un usuario existente y asigna el rol con el que trabajará dentro de la compañía. Si todavía no tiene cuenta, créasela.</p>
         </div>
-        <button type="button" class="btn-outline h-10 rounded-full font-medium text-indigo-700" @click="nueva = { nombre: '', correo: correo.includes('@') ? correo : '' }; errorNueva = ''">
+        <button type="button" class="btn-outline h-10 rounded-full font-medium text-indigo-700" @click="abrirNueva">
           <UserRoundPlus class="size-4" />Crear cuenta nueva
         </button>
       </div>
@@ -112,12 +155,12 @@ async function guardarPermisos(usarRol = false) {
         <ul v-if="resultados.length" class="card absolute z-20 mt-1 w-full overflow-hidden py-1 shadow-lg" role="listbox">
           <li v-for="u in resultados" :key="u.id">
             <button type="button" class="block w-full px-4 py-2 text-left hover:bg-slate-50 dark:hover:bg-slate-800" @click="elegir(u)">
-              <span class="font-medium">{{ u.nombre }}</span> <span class="text-sm text-slate-500">· {{ u.correo }}</span>
+              <span class="font-medium">{{ nombreCompleto(u) }}</span> <span class="text-sm text-slate-500">· {{ u.correo }}</span>
             </button>
           </li>
         </ul>
         <p class="mt-1.5 text-xs text-slate-500">
-          <template v-if="elegido"><Check class="mr-1 inline size-3.5 text-emerald-600" />{{ elegido.nombre }} seleccionado.</template>
+          <template v-if="elegido"><Check class="mr-1 inline size-3.5 text-emerald-600" />{{ nombreCompleto(elegido) }} seleccionado.</template>
           <template v-else-if="correo.length >= 2 && !buscando && !resultados.length">No hay usuarios con ese correo fuera de la compañía. Puedes crear la cuenta.</template>
           <template v-else>Escribe el correo del usuario para buscarlo.</template>
         </p>
@@ -125,7 +168,8 @@ async function guardarPermisos(usarRol = false) {
 
       <label class="mt-5 block text-sm font-medium" for="rol-nuevo">Rol</label>
       <select id="rol-nuevo" v-model="rol" class="input mt-2 h-12" :disabled="primerMiembro">
-        <option v-for="r in config?.roles" :key="r" :value="r">{{ ROL_LABEL[r] }}</option>
+        <optgroup label="Roles base"><option v-for="r in config?.roles" :key="r" :value="`base:${r}`">{{ ROL_LABEL[r] }}</option></optgroup>
+        <optgroup v-if="personalizados.length" label="Roles personalizados"><option v-for="r in personalizados" :key="r.id" :value="`rol:${r.id}`">{{ r.nombre }}</option></optgroup>
       </select>
       <p v-if="primerMiembro" class="mt-1.5 text-xs text-amber-700">Es el primer miembro: quedará como Propietario de la compañía.</p>
 
@@ -149,20 +193,21 @@ async function guardarPermisos(usarRol = false) {
       <div v-for="m in miembros" :key="m.id" class="border-b border-line px-7 py-5 last:border-b-0 dark:border-slate-800">
         <div class="flex items-start gap-3">
           <div class="min-w-0 flex-1">
-            <p class="font-semibold text-ink-900 dark:text-white" :class="m.rol === 'propietario' && 'uppercase'">{{ m.usuario.nombre }}</p>
+            <p class="font-semibold text-ink-900 dark:text-white" :class="m.rol === 'propietario' && 'uppercase'">{{ nombreCompleto(m.usuario) }}</p>
             <p class="truncate text-sm text-slate-500">{{ m.usuario.correo }}</p>
           </div>
-          <button class="btn-outline h-10 rounded-full font-medium" :title="`Módulos: ${efectivos(m).map(x => MOD_LABEL[x]).join(', ')}`" @click="abrirPermisos(m)">
+          <button class="btn-outline h-10 rounded-full font-medium" :title="m.rol_id ? `Usa el rol ${nombreRol(m)}` : `Módulos: ${efectivos(m).map(x => MOD_LABEL[x]).join(', ')}`" @click="abrirPermisos(m)">
             <SlidersHorizontal class="size-4" />Permisos
           </button>
-          <button v-if="m.rol !== 'propietario'" class="p-2 text-red-600 hover:text-red-700" :aria-label="`Quitar a ${m.usuario.nombre}`" @click="quitar(m)"><Trash2 class="size-5" /></button>
+          <button v-if="m.rol !== 'propietario'" class="p-2 text-red-600 hover:text-red-700" :aria-label="`Quitar a ${nombreCompleto(m.usuario)}`" @click="quitar(m)"><Trash2 class="size-5" /></button>
         </div>
         <div class="mt-3 flex flex-wrap items-center gap-x-8 gap-y-3">
           <span v-if="m.rol === 'propietario'" class="rounded-md bg-amber-50 px-2 py-0.5 text-xs font-medium text-amber-700 ring-1 ring-amber-200">Propietario</span>
           <div v-else class="relative">
             <label class="absolute -top-2 left-2.5 bg-white px-1 text-[11px] text-slate-600 dark:bg-slate-900" :for="`rol-${m.id}`">Rol</label>
-            <select :id="`rol-${m.id}`" :value="m.rol" class="input h-11 w-44" @change="cambiar(m, { rol: ($event.target as HTMLSelectElement).value as Rol, permisos: null })">
-              <option v-for="r in config?.roles" :key="r" :value="r">{{ ROL_LABEL[r] }}</option>
+            <select :id="`rol-${m.id}`" :value="valorRol(m)" class="input h-11 w-52" @change="cambiar(m, { ...parsearRol(($event.target as HTMLSelectElement).value), permisos: null })">
+              <optgroup label="Roles base"><option v-for="r in config?.roles" :key="r" :value="`base:${r}`">{{ ROL_LABEL[r] }}</option></optgroup>
+              <optgroup v-if="personalizados.length" label="Roles personalizados"><option v-for="r in personalizados" :key="r.id" :value="`rol:${r.id}`">{{ r.nombre }}</option></optgroup>
             </select>
           </div>
           <div class="ml-auto flex items-center gap-8">
@@ -174,13 +219,54 @@ async function guardarPermisos(usarRol = false) {
     </div>
 
     <!-- Crear cuenta nueva -->
-    <AppModal v-if="nueva" title="Crear cuenta nueva" @close="nueva = null">
-      <form class="space-y-4" @submit.prevent="crearCuenta">
-        <div><label class="label" for="nn">Nombre completo *</label><input id="nn" v-model="nueva.nombre" class="input" maxlength="120" required /></div>
-        <div><label class="label" for="nc">Correo *</label><input id="nc" v-model.trim="nueva.correo" type="email" class="input" maxlength="120" required /></div>
-        <p class="text-xs text-slate-500">La contraseña la definirá la persona cuando se active el inicio de sesión.</p>
+    <AppModal v-if="nueva" title="Nueva cuenta de personal" @close="nueva = null">
+      <form class="space-y-5" autocomplete="off" @submit.prevent="crearCuenta">
+        <p class="-mt-2 text-sm text-slate-500">
+          Crea la cuenta y la deja como miembro de {{ empresa?.nombre_legal || empresa?.nombre_comercial || 'la compañía' }}.
+          Si la persona ya tiene cuenta, búscala por su correo en «Agregar miembro».
+        </p>
+        <div class="grid grid-cols-2 gap-3">
+          <div class="relative"><label class="float-label" for="nn">Nombre*</label><input id="nn" v-model="nueva.nombre" class="input h-12" maxlength="80" required autofocus /></div>
+          <div class="relative"><label class="float-label" for="na">Apellido</label><input id="na" v-model="nueva.apellido" class="input h-12" maxlength="80" /></div>
+        </div>
+        <label class="relative block"><Mail class="absolute left-3.5 top-4 size-4 text-slate-500" /><span class="sr-only">Correo</span>
+          <input v-model.trim="nueva.correo" type="email" class="input h-12 pl-10" placeholder="Correo*" maxlength="120" required /></label>
+        <div>
+          <label class="mb-1.5 block text-sm font-medium" for="tel">Teléfono (opcional)</label>
+          <div class="flex h-12 items-stretch rounded-lg border border-[#ece7e2] bg-white focus-within:border-brand-500 focus-within:ring-2 focus-within:ring-brand-100 dark:border-slate-700 dark:bg-slate-900">
+            <select v-model="nueva.codigo_pais" class="rounded-l-lg border-0 bg-transparent pl-3 pr-1 text-sm outline-none" aria-label="País del teléfono">
+              <option v-for="p in PAISES" :key="p.codigo" :value="p.codigo">{{ p.bandera }} {{ p.codigo }} · {{ p.nombre }}</option>
+            </select>
+            <input id="tel" v-model="nueva.telefono" type="tel" inputmode="tel" class="min-w-0 flex-1 rounded-r-lg border-0 bg-transparent px-2 text-sm outline-none" :placeholder="pais.ejemplo" maxlength="20" />
+          </div>
+        </div>
+        <div>
+          <div class="relative">
+            <label class="float-label" for="pw">Contraseña inicial*</label>
+            <KeyRound class="absolute left-3.5 top-4 size-4 text-slate-500" />
+            <input id="pw" v-model="nueva.password" :type="verPassword ? 'text' : 'password'" class="input h-12 pl-10 pr-28 font-mono" minlength="8" maxlength="72" required autocomplete="new-password" />
+            <div class="absolute right-2 top-2.5 flex gap-1 text-slate-500">
+              <button type="button" class="rounded p-1 hover:text-ink-900" :aria-label="verPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'" @click="verPassword = !verPassword"><EyeOff v-if="verPassword" class="size-4" /><Eye v-else class="size-4" /></button>
+              <button type="button" class="rounded p-1 hover:text-ink-900" aria-label="Generar otra contraseña" @click="nueva.password = generarPassword(); copiado = false"><RefreshCw class="size-4" /></button>
+              <button type="button" class="rounded p-1 hover:text-ink-900" aria-label="Copiar contraseña" @click="copiarPassword"><Check v-if="copiado" class="size-4 text-emerald-600" /><Copy v-else class="size-4" /></button>
+            </div>
+          </div>
+          <p class="mt-1 text-xs" :class="nueva.password.length < 8 ? 'text-red-600' : 'text-slate-500'">Mínimo 8 caracteres{{ copiado ? ' · copiada' : '' }}</p>
+        </div>
+        <div class="relative">
+          <label class="float-label" for="rc">Rol en la compañía</label>
+          <IdCard class="absolute left-3.5 top-4 size-4 text-slate-500" />
+          <select id="rc" v-model="nueva.rol" class="input h-12 pl-10" :disabled="primerMiembro">
+            <optgroup label="Roles base"><option v-for="r in config?.roles" :key="r" :value="`base:${r}`">{{ ROL_LABEL[r] }}</option></optgroup>
+            <optgroup v-if="personalizados.length" label="Roles personalizados"><option v-for="r in personalizados" :key="r.id" :value="`rol:${r.id}`">{{ r.nombre }}</option></optgroup>
+          </select>
+          <p v-if="primerMiembro" class="mt-1 text-xs text-amber-700">Es la primera cuenta: quedará como Propietario.</p>
+        </div>
         <p v-if="errorNueva" class="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{{ errorNueva }}</p>
-        <div class="flex justify-end gap-2"><button type="button" class="btn-outline" @click="nueva = null">Cancelar</button><button class="btn-primary">Crear cuenta</button></div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" class="btn-outline rounded-full" @click="nueva = null">Cancelar</button>
+          <button class="btn-primary rounded-full" :disabled="!puedeCrear">{{ creando ? 'Creando…' : 'Crear cuenta' }}</button>
+        </div>
       </form>
     </AppModal>
 
@@ -203,3 +289,8 @@ async function guardarPermisos(usarRol = false) {
     </AppModal>
   </div>
 </template>
+
+<style scoped>
+.float-label { position: absolute; top: -0.5rem; left: 0.75rem; z-index: 1; padding: 0 0.25rem; font-size: 11px; color: #495057; background: white; }
+:global(.dark) .float-label { background: #0f172a; color: #cbd5e1; }
+</style>

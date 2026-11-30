@@ -246,6 +246,7 @@ const guardarModo = () => enviar('modo', () => $fetch<Empresa>('/api/empresa/mod
         </template>
 
         <SettingsMiembros v-else-if="seccion === 'miembros'" />
+        <SettingsRoles v-else-if="seccion === 'roles'" />
 
         <div v-else class="grid place-items-center py-20 text-center">
           <Hammer class="size-10 text-slate-400" />
