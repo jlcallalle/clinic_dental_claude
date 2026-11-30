@@ -27,8 +27,20 @@ export interface ToothRecord {
   kind: FindingKind; mode: 'hallazgo' | 'tratamiento'; done: boolean
   notes: string; date: string; price?: number
   procedure?: string; professionalId?: string; noDraw?: boolean // solo tratamientos
+  specialty?: 'Odontología' | 'Ortodoncia'; chargedAt?: string | null // cargado a la cuenta del paciente
 }
 export interface ClinicalNote { id: string; patientId: string; date: string; author: string; text: string }
+export type TipoConsulta = 'Consulta' | 'Control' | 'Urgencia' | 'Procedimiento'
+export interface Consulta {
+  id: string; patientId: string; code: string; datetime: string; type: TipoConsulta; place: 'Consultorio' | 'Domicilio' | 'Teleconsulta'
+  specialty: string; professionalId: string; reason: string; diagnosis: string; notes: string
+  status: 'Abierta' | 'Cerrada'; closedAt?: string | null
+}
+export interface SignosVitales {
+  id: string; patientId: string; datetime: string; consultaId?: string | null
+  paSis?: number | null; paDia?: number | null; fc?: number | null; fr?: number | null
+  temp?: number | null; sato2?: number | null; peso?: number | null; talla?: number | null
+}
 
 export const FINDINGS: Record<FindingKind, { label: string; color: string }> = {
   caries: { label: 'Caries', color: '#b91c1c' },
@@ -89,7 +101,7 @@ function seed() {
   const notes: ClinicalNote[] = [
     { id: uid(), patientId: 'pa1', date: today, author: 'Jorge Callalle', text: 'Paciente acude por dolor en sector posterior inferior izquierdo. Se evidencia caries ocluso-distal en 36.' },
   ]
-  return { professionals, patients, appointments, records, notes }
+  return { professionals, patients, appointments, records, notes, consultas: [] as Consulta[], signos: [] as SignosVitales[] }
 }
 
 type Db = ReturnType<typeof seed>
@@ -98,7 +110,8 @@ const KEY = 'dental-callalle:db:v2'
 export function useClinic() {
   const db = useState<Db>('db', () => {
     if (import.meta.client) {
-      try { const raw = localStorage.getItem(KEY); if (raw) return JSON.parse(raw) } catch {}
+      // Datos guardados antes de existir consultas y signos vitales: se completan las listas vacías.
+      try { const raw = localStorage.getItem(KEY); if (raw) return { consultas: [], signos: [], ...JSON.parse(raw) } } catch {}
     }
     return seed()
   })
@@ -147,9 +160,28 @@ export function useClinic() {
   }
   function reset() { db.value = seed() }
 
+  // ---------- Consultas (atenciones) y signos vitales ----------
+  function addConsulta(c: Omit<Consulta, 'id' | 'code' | 'status'>) {
+    const year = c.datetime.slice(0, 4)
+    const n = db.value.consultas.filter(x => x.code.startsWith(`AMD-${year}-`)).length + 1
+    const consulta: Consulta = { ...c, id: uid(), code: `AMD-${year}-${String(n).padStart(2, '0')}`, status: 'Abierta', closedAt: null }
+    db.value.consultas.push(consulta)
+    return consulta
+  }
+  function updateConsulta(id: string, data: Partial<Consulta>) {
+    const c = db.value.consultas.find(x => x.id === id); if (c) Object.assign(c, data)
+  }
+  function addSignos(s: Omit<SignosVitales, 'id'>) {
+    const r = { ...s, id: uid() }; db.value.signos.push(r); return r
+  }
+  function chargeRecord(id: string) {
+    const r = db.value.records.find(x => x.id === id); if (r && !r.chargedAt) r.chargedAt = new Date().toISOString()
+  }
+
   return {
     db, patientName, professional, addPatient, updatePatient,
     addAppointment, updateAppointment, removeAppointment,
     addRecord, removeRecord, toggleRecordDone, addNote, reset,
+    addConsulta, updateConsulta, addSignos, chargeRecord,
   }
 }

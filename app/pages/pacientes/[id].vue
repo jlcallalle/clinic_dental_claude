@@ -20,6 +20,7 @@ const plan = computed(() => db.value.records.filter(r => r.patientId === patient
 const total = computed(() => plan.value.reduce((s, r) => s + (r.price ?? 0), 0))
 const done = computed(() => plan.value.filter(r => r.done).reduce((s, r) => s + (r.price ?? 0), 0))
 const pendingCount = computed(() => plan.value.filter(r => !r.done).length)
+const cargos = computed(() => plan.value.filter(r => r.chargedAt))
 
 const printPage = () => window.print()
 function saveNote() {
@@ -44,7 +45,7 @@ const tabs = [
         <div class="mr-auto">
           <p class="text-xs text-slate-500">{{ tabs.find(t => t.k === tab)?.l }}</p>
           <h2 class="text-[22px] font-bold">{{ patient.lastName }} {{ patient.firstName }}</h2>
-          <p class="text-sm text-slate-500">HC {{ patient.hc }} · {{ patient.docType.toLowerCase() }} {{ patient.docNumber }}<span v-if="age !== null"> · {{ age }} años</span>
+          <p class="text-sm text-slate-500">HC {{ patient.hc }} · {{ patient.docType.toLowerCase() }} {{ patient.docNumber }}<span v-if="patient.birthDate"> · nacimiento {{ patient.birthDate.split('-').reverse().join('/') }}</span><span v-if="age !== null"> · {{ age }} años</span>
             <span v-if="patient.allergies" class="ml-2 rounded bg-red-50 px-1.5 py-0.5 text-xs font-medium text-red-700">Alergia: {{ patient.allergies }}</span>
           </p>
         </div>
@@ -64,7 +65,8 @@ const tabs = [
 
     <div class="px-6 py-5">
       <!-- Ficha -->
-      <div v-if="tab === 'ficha'" class="card max-w-4xl p-6">
+      <div v-if="tab === 'ficha'" class="max-w-4xl space-y-5">
+      <div class="card p-6">
         <div class="mb-4 flex items-center justify-between">
           <h2 class="text-lg font-semibold">Datos del paciente</h2>
           <button v-if="!editing" class="btn-outline" @click="editing = true"><Pencil class="size-4" />Editar</button>
@@ -82,20 +84,11 @@ const tabs = [
           </div>
         </dl>
       </div>
+      <PacienteExpediente :patient="patient" />
+      </div>
 
       <!-- Historia clínica -->
-      <div v-else-if="tab === 'historia'" class="max-w-4xl space-y-4">
-        <div class="card p-6">
-          <h2 class="font-semibold">Nueva evolución</h2>
-          <textarea v-model="note" rows="4" class="input mt-3" placeholder="Motivo de consulta, examen, diagnóstico, procedimiento realizado, indicaciones…" />
-          <div class="mt-3 flex justify-end"><button class="btn-primary" :disabled="!note.trim()" @click="saveNote">Guardar evolución</button></div>
-        </div>
-        <div v-for="n in notes" :key="n.id" class="card p-5">
-          <p class="text-xs text-slate-500">{{ n.date }} · {{ n.author }}</p>
-          <p class="mt-2 whitespace-pre-line text-sm">{{ n.text }}</p>
-        </div>
-        <p v-if="!notes.length" class="text-sm text-slate-500">Sin evoluciones registradas.</p>
-      </div>
+      <HistoriaClinica v-else-if="tab === 'historia'" :patient="patient" class="max-w-5xl" />
 
       <!-- Cuenta -->
       <div v-else-if="tab === 'cuenta'" class="max-w-4xl space-y-4">
@@ -103,6 +96,17 @@ const tabs = [
           <div class="card p-5"><p class="text-xs uppercase text-slate-500">Presupuesto total</p><p class="mt-1 text-2xl font-semibold">{{ money(total) }}</p></div>
           <div class="card p-5"><p class="text-xs uppercase text-slate-500">Realizado</p><p class="mt-1 text-2xl font-semibold text-emerald-700">{{ money(done) }}</p></div>
           <div class="card p-5"><p class="text-xs uppercase text-slate-500">Por realizar</p><p class="mt-1 text-2xl font-semibold text-blue-700">{{ money(total - done) }}</p></div>
+        </div>
+        <div class="card p-6">
+          <h2 class="font-semibold">Cargos a la cuenta</h2>
+          <p v-if="!cargos.length" class="mt-2 text-sm text-slate-500">Sin cargos. Usa «Cargar a la cuenta» en Historia clínica › Tratamientos.</p>
+          <ul v-else class="mt-3 divide-y divide-slate-100 dark:divide-slate-800">
+            <li v-for="r in cargos" :key="r.id" class="flex items-center gap-4 py-2.5 text-sm">
+              <span class="w-24">{{ r.chargedAt!.slice(0, 10) }}</span><span class="flex-1">{{ r.procedure || r.kind }} · pieza {{ r.tooth }}</span>
+              <span class="font-semibold">{{ money(r.price ?? 0) }}</span>
+            </li>
+          </ul>
+          <p v-if="cargos.length" class="mt-2 text-right text-sm font-semibold">Total cargado: {{ money(cargos.reduce((s, r) => s + (r.price ?? 0), 0)) }}</p>
         </div>
         <div class="card p-6">
           <h2 class="font-semibold">Citas</h2>
