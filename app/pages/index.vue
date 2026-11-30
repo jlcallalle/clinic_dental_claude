@@ -63,6 +63,10 @@ const cards = computed(() => tab.value === 'clinica' ? clinical.value : tab.valu
         </button>
       </div>
 
+      <HomeFinanzas v-if="tab === 'finanzas'" class="mt-6" />
+      <HomeComercial v-else-if="tab === 'comercial'" class="mt-6" />
+
+      <template v-else>
       <div class="mt-6 flex items-start justify-between">
         <div>
           <h2 class="text-lg font-semibold text-ink-900 dark:text-white">Actividad de hoy</h2>
@@ -95,6 +99,7 @@ const cards = computed(() => tab.value === 'clinica' ? clinical.value : tab.valu
           </li>
         </ul>
       </div>
+      </template>
     </div>
   </div>
 </template>
