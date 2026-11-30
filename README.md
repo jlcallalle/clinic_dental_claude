@@ -64,6 +64,38 @@ Otros comandos: `npm run build` (compilar para producción) y `npm run preview` 
   - Vista **3D**: arcadas superior e inferior dibujadas con los dientes.
   - Panel de pieza con vistas oclusal y vestibular, hallazgos, tratamientos y plan con precios.
 - **Agenda:** vista día (por profesional o consultorio) y semana, con control de cruces.
+- **Finanzas › Mis gastos:** gastos e ingresos con rubro, cuenta, detalle y comprobante (PDF o imagen, 5 MB).
+  Es el primer módulo con backend real (ver abajo).
+
+## Finanzas › Mis gastos: backend (Nitro + Supabase)
+
+Endpoints en `server/api/finanzas/`:
+
+| Método | Ruta | Uso |
+|---|---|---|
+| GET | `/api/finanzas/config` | Rubros, cuentas y dónde se guardan los datos (`supabase` o `local`) |
+| GET | `/api/finanzas/movimientos?desde=&hasta=&tipo=&rubro=&q=` | Listado filtrado |
+| POST | `/api/finanzas/movimientos` | Registrar gasto o ingreso |
+| PUT / DELETE | `/api/finanzas/movimientos/:id` | Editar / eliminar |
+| POST / GET | `/api/finanzas/movimientos/:id/comprobante` | Subir (campo `archivo`) / ver el comprobante |
+| GET | `/api/empresa` | Configuración de compañía |
+| PUT | `/api/empresa/datos`, `/api/empresa/zona-horaria`, `/api/empresa/modo-atencion` | Guardar cada tarjeta de Datos básicos |
+| POST / GET / DELETE | `/api/empresa/logo` | Subir (campo `logo`) / ver / quitar el logo |
+| GET / POST | `/api/equipo/usuarios` | Buscar cuentas por correo / crear cuenta |
+| GET / POST | `/api/equipo/miembros` | Miembros de la compañía / agregar (el primero queda como Propietario) |
+| PATCH / DELETE | `/api/equipo/miembros/:id` | Cambiar rol, predeterminada, vendedor o permisos / quitar acceso |
+
+Para usar Supabase:
+
+1. En Supabase, abre **SQL Editor** y ejecuta los archivos de `supabase/migrations/`:
+   `20261130_movimientos.sql` (tabla `movimientos` y bucket `comprobantes`) y
+   `20261130_empresa_config.sql` (tabla `empresa_config` y bucket `empresa` para el logo) y
+   `20261130_equipo.sql` (tablas `usuarios` y `miembros`).
+2. Copia `.env.example` como `.env` y completa `SUPABASE_URL` y `SUPABASE_SERVICE_ROLE_KEY`
+   (Project Settings → API). La clave solo la usa el servidor; nunca llega al navegador.
+3. Reinicia `npm run dev`. La página mostrará "Supabase" junto al botón de refrescar.
+
+Sin esas variables, los datos se guardan en `.data/` de este equipo (no se sube a GitHub).
 
 ## Siguiente etapa
 

@@ -6,6 +6,11 @@ export default defineNuxtConfig({
   ssr: false,
   css: ['~/assets/css/main.css'],
   vite: { plugins: [tailwindcss()] },
+  // Solo servidor (Nitro). Se leen de .env: SUPABASE_URL y SUPABASE_SERVICE_ROLE_KEY.
+  runtimeConfig: {
+    supabaseUrl: process.env.SUPABASE_URL ?? '',
+    supabaseServiceRoleKey: process.env.SUPABASE_SERVICE_ROLE_KEY ?? '',
+  },
   app: {
     head: {
       htmlAttrs: { lang: 'es' },

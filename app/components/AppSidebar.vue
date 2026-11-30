@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import {
   Home, HeartPulse, BarChart3, Wallet, Users, Settings, ChevronRight,
-  CalendarDays, TriangleAlert, ClipboardList, LineChart, Stethoscope, Database,
+  CalendarDays, TriangleAlert, ClipboardList, LineChart, Stethoscope,
 } from 'lucide-vue-next'
 
 defineProps<{ collapsed: boolean }>()
@@ -35,25 +35,31 @@ const groups: { key: string; label: string; icon: any; items: Item[] }[] = [
     ] },
   ] },
   { key: 'finanzas', label: 'Finanzas', icon: Wallet, items: [
-    { to: '/finanzas/caja', label: 'Caja', icon: Wallet },
-    { to: '/finanzas/comprobantes', label: 'Comprobantes', icon: ClipboardList },
+    { to: '/finanzas/mis-gastos', label: 'Mis gastos' },
+    { to: '/finanzas/facturacion', label: 'Facturación' },
+    { to: '/finanzas/sunat', label: 'SUNAT' },
+    { to: '/finanzas/cobranza', label: 'Cobranza' },
+    { to: '/finanzas/tesoreria', label: 'Tesorería' },
+    { to: '/finanzas/impuestos', label: 'Impuestos' },
+    { to: '/finanzas/contabilidad', label: 'Contabilidad' },
   ] },
   { key: 'rrhh', label: 'Recursos humanos', icon: Users, items: [
     { to: '/rrhh/profesionales', label: 'Profesionales', icon: Stethoscope },
   ] },
   { key: 'admin', label: 'Administración', icon: Settings, items: [
-    { to: '/admin/usuarios', label: 'Usuarios', icon: Users },
-    { to: '/admin/consultorios', label: 'Consultorios', icon: Settings },
-  ] },
-  { key: 'maestros', label: 'Datos maestros', icon: Database, items: [
-    { to: '/maestros/bancos', label: 'Bancos' },
-    { to: '/maestros/paises', label: 'Países' },
-    { to: '/maestros/ciudades', label: 'Ciudades' },
-    { to: '/maestros/tipos-de-cambio', label: 'Tipos de cambio' },
-    { to: '/maestros/unidades-de-medida', label: 'Unidades de medida' },
-    { to: '/maestros/productos', label: 'Productos y servicios' },
-    { to: '/maestros/categorias-de-producto', label: 'Categorías de producto' },
-    { to: '/maestros/catalogo-cie-11', label: 'Catálogo CIE-11' },
+    { to: '/admin/configuracion', label: 'Configuración de compañía' },
+    { to: '/admin/auditoria', label: 'Auditoría' },
+    { to: '/maestros', label: 'Datos maestros', children: [
+      { to: '/maestros/bancos', label: 'Bancos' },
+      { to: '/maestros/paises', label: 'Países' },
+      { to: '/maestros/ciudades', label: 'Ciudades' },
+      { to: '/maestros/tipos-de-cambio', label: 'Tipos de cambio' },
+      { to: '/maestros/unidades-de-medida', label: 'Unidades de medida' },
+      { to: '/maestros/productos', label: 'Productos y servicios' },
+      { to: '/maestros/categorias-de-producto', label: 'Categorías de producto' },
+      { to: '/maestros/catalogo-cie-11', label: 'Catálogo CIE-11' },
+    ] },
+    { to: '/admin/plantillas-documentos', label: 'Plantillas de documentos' },
   ] },
 ]
 
